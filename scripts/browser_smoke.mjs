@@ -53,6 +53,22 @@ try {
       await page.evaluate(() => document.fonts.ready);
       const geometry = await page.evaluate(() => ({w:innerWidth,scroll:document.documentElement.scrollWidth}));
       if (geometry.scroll > geometry.w + 1) failures.push({file,width,theme,type:'overflow',geometry});
+      // Regressione: etichette delle gare da verificare con nomi molto lunghi.
+      if (file === 'index.html' && width === 375) {
+        const tagFits = await page.evaluate(() => {
+          const box = document.createElement('div');
+          box.style.cssText = 'width:200px;display:flex;flex-wrap:wrap';
+          const tag = document.createElement('a');
+          tag.className = 'tag';
+          tag.textContent = 'Racing Santander – Deportivo A Coruña · 14:00 · da verificare';
+          box.appendChild(tag);
+          document.body.appendChild(box);
+          const fits = tag.getBoundingClientRect().right <= box.getBoundingClientRect().right + 1;
+          box.remove();
+          return fits;
+        });
+        if (!tagFits) failures.push({file,width,theme,type:'long-unverified-tag-overflow'});
+      }
       const title = await page.title();
       if (/<[a-z]/i.test(title)) failures.push({file,width,theme,type:'title',title});
       // La prima Tab deve rendere visibile il salto al contenuto.

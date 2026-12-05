@@ -67,8 +67,9 @@ jobs:
           path: diag/site
           github-token: ${{ github.token }}
       - run: npm ci && npx playwright install --with-deps chromium
-      - name: Individua il contenuto fuori schermo a 375 px
+      - name: Verifica la correzione CSS sulla build che falliva
         run: |
+          cp src/fda/site/assets/site.css diag/site/assets/site.css
           node --input-type=module <<'JS'
           import { chromium } from 'playwright';
           import { resolve } from 'node:path';
@@ -96,4 +97,5 @@ jobs:
           const text = JSON.stringify(results).replaceAll('%','%25').replaceAll('\n','%0A');
           console.log(`::notice::Mobile layout ${text}`);
           await browser.close();
+          if (results.scroll > results.viewport + 1) process.exitCode = 1;
           JS
