@@ -89,11 +89,20 @@
         <a href="{{ root }}stato.html"{% if section == 'stato' %} aria-current="page"{% endif %}>Stato fonti</a>
         <a href="{{ root }}info.html"{% if section == 'info' %} aria-current="page"{% endif %}>Info</a>
       </nav>
-      <span class="updated"><span class="ver">v2</span> · aggiornato {{ generated_at|it_utc }} (ora italiana)</span>
+      <span class="updated"><span class="ver">v2</span> · aggiornato <time datetime="{{ generated_at.isoformat() }}">{{ generated_at|it_utc }}</time> (ora italiana)</span>
       <button id="themeToggle" type="button" aria-label="Cambia tema" title="Chiaro / scuro" style="margin-left:8px;width:36px;height:36px;border-radius:9px;border:1px solid var(--line2);background:var(--surface2);color:var(--mut);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:15px;line-height:1">◐</button>
     </div>
   </div>
 </header>
+<div class="wrap">
+  <div id="staleNotice" class="stale-notice" role="status" hidden>
+    <b>Aggiornamento in ritardo.</b> Questa pagina è stata generata oltre 24 ore fa:
+    calendari, risultati e analisi potrebbero non essere aggiornati.
+    <a href="{{ root }}stato.html">Stato delle fonti</a>
+  </div>
+  <noscript><div class="stale-notice">Pagina statica generata il {{ generated_at|it_utc }} (ora italiana):
+    controlla la data, perché i dati potrebbero non essere aggiornati.</div></noscript>
+</div>
 <main id="main">{% block content %}{% endblock %}</main>
 <footer>
   <div class="inner">
@@ -128,6 +137,15 @@
 <script>
 (function(){
   try{
+    // La data descrive la build, non certifica la freschezza delle singole fonti.
+    var notice=document.getElementById('staleNotice');
+    var stamp=document.querySelector('.updated time');
+    if(notice && stamp){
+      var builtAt=Date.parse(stamp.getAttribute('datetime'));
+      var refreshNotice=function(){ notice.hidden=!(Number.isFinite(builtAt) && Date.now()-builtAt>24*60*60*1000); };
+      refreshNotice();
+      window.setInterval(refreshNotice, 60000);
+    }
     var btn=document.getElementById('themeToggle');
     if(btn){
       var upd=function(){

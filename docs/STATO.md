@@ -1,3 +1,49 @@
+## 2026-12-05 — Priorità alle gare future e primo sondaggio OpenLigaDB
+
+L'utente chiarisce che il sito gli serve soprattutto per informarsi sulle partite in programma prima di scommettere. Niente gare o vincite garantite: mantenere storico per forma, modelli e valutazione prospettica, ma dare priorità alla navigazione pre-gara. Non modificata la precedente decisione di non pubblicare quote; valore di una scommessa non dimostrabile senza prezzo effettivo e stime attendibili. Dettagli e priorità proposte in [docs/118](118_priorita_pregara_e_sondaggio_openligadb_2026-12-05.md).
+
+Primo sondaggio web su OpenLigaDB (4 sigle, nessun confronto indipendente): Bundesliga ed Eredivisie restituiscono un incontro il 6/12; Premier restituisce come non conclusa una gara iniziata il 5/12 alle 20 UTC, già passata al momento del controllo; lettura LaLiga fallita per causa ignota. Non è un audit di copertura né una garanzia di correttezza. Non integrate fonti, non modificato archivio. Prossimo: prova rispettosa, ripetibile e centrata su calendari futuri e rinvii; accesso diretto all'API non disponibile dal sandbox.
+
+---
+
+## 2026-12-05 — Ricerca senza registrazione
+
+Ricerca documentale e lettura del riepilogo open-matchday: copertura dichiarata delle sette leghe e risultati recenti, ma diritti delle fonti originali da verificare; Fixture Download pone restrizioni esplicite sulla ripubblicazione, football-data.co.uk descrive usi personali/ricerca e un limite di due download automatici a settimana. Nessun dato del compilato pubblicato o incorporato. OpenLigaDB offre licenza ODbL e accesso senza account, ma copertura e qualità delle sette leghe non dimostrate; TheSportsDB gratuita limita l'endpoint stagione a 15 eventi. Dettagli e fonti in [docs/117](117_fonti_senza_registrazione_2026-12-05.md). Prossimo possibile passo: audit parsimonioso e solo locale di OpenLigaDB, senza attivazione o compromessi sulla parità di qualità senza decisione condivisa.
+
+---
+
+## 2026-12-05 — Verifica reale OpenFootball (ramo di lavoro)
+
+Su sette file OpenFootball 2026/27 consultati una volta via GitHub, gli ultimi finali espliciti `score.ft` sono del **20 settembre** in tutte le leghe, contro il 29–30 novembre nelle fixture versionate del progetto. Anche 22 punteggi in un diverso formato lista, non interpretati nel conteggio, non superano il 20 settembre. Dati e risultati sono una fotografia, non una prova su identità e accuratezza di ogni partita; non adatti a ripristinare oggi risultati aggiornati. I TXT upstream sono stati controllati solo per Italia e Inghilterra. Dettagli e limiti in [docs/116](116_audit_openfootball_2026-12-05.md).
+
+Creato un audit locale, senza rete e senza scritture nei dati, con 5 test mirati; suite completa **1.078 test**, Ruff e `pip check` puliti. Nessuna fonte integrata, nessun deploy o browser test. I daily su `main` continuano a fallire: ultimo osservato [#535](https://github.com/uamisjd/football-deep-analyzer/actions/runs/47573948279), 401 FotMob nella diagnostica.
+
+**Prossimo:** decidere insieme la prova gratuita di una fonte che copra le sette leghe, previo esame delle condizioni; `football-data.org` rimane candidato non verificato sui dati effettivi, con risultati ritardati e dettagli incompleti. Non chiedere né condividere credenziali in chat.
+
+---
+
+## 2026-12-05 — Prova calendario alternativo offline (ramo di lavoro)
+
+Predisposto un confronto **non integrato né pubblicante** per un possibile calendario football-data.org v4: sette codici, ID separati, UTC, corrispondenze solo candidate e ambiguità segnalate. Nessuna richiesta di rete, credenziale, nuova fonte attiva o scrittura dei Parquet. 13 test specifici; suite completa **1.073 test**, Ruff e `pip check` puliti. Sulle 2.364 fixture già in archivio ricopiate in dati sintetici: 2.364 candidati, non una verifica tra fonti reali. Dettagli e limiti: [docs/115](115_prova_calendario_offline_2026-12-05.md).
+
+**Prossimo:** discutere compromessi, diritti e limiti prima di una prova reale autorizzata; verificare copertura, freschezza e ID tra fonti indipendenti, quindi progettare la gestione di dati approfonditi mancanti. Il sito pubblico resta fermo; nessun deploy o test browser eseguito in questo giro.
+
+---
+
+## 2026-12-05 — Ripresa, priorità prodotto e protezione raccolta (ramo di lavoro)
+
+**Obiettivo confermato dalla documentazione e dalla richiesta corrente:** strumento personale gratuito, in italiano, per studiare partite e probabilità con analisi profonde, utili e verificabili, parità sulle sette leghe; non un semplice tabellone risultati. Nessuna spesa, nessun superamento dei limiti delle fonti e decisioni importanti con l'utente. Le probabilità sono stime, non certezze; dati mancanti o vecchi vanno dichiarati.
+
+**Stato:** il daily pubblicato fallisce, con 401 FotMob osservato nell'[issue #159](https://github.com/uamisjd/football-deep-analyzer/issues/159). Nessuna nuova fonte è stata attivata e nessun deploy è stato ripristinato. Confronto preliminare su fonti e limiti in [docs/114](114_fonti_e_verifiche_2026-12-05.md); test e modifiche precedenti in [docs/113](113_ripresa_progetto_2026-12-05.md).
+
+**Questa ripresa:** individuato e corretto un caso in cui un report coppe con fixture poteva mascherare l'assenza totale di calendari dei campionati; il gate considera ora solo le leghe configurate selezionate. Suite completa: 1.060 test passati, Ruff, `pip check` e `git diff --check` puliti. Il gate non garantisce la freschezza di ogni singola lega: una raccolta parziale resta un rischio aperto.
+
+**Verifiche della sessione precedente:** 1.059 test; build offline e `verify_site` 338.500 controlli/0 problemi; parità 111 schede e resa 375 px/0 problemi. Test browser non eseguito per librerie di sistema mancanti. Questi risultati precedono l'ultima modifica alla CLI, coperta dai test mirati qui sopra; non dimostrano un daily funzionante o dati correnti.
+
+**Prossimo:** concordare con l'utente i compromessi per una fonte alternativa gratuita e il trattamento dei dati mancanti, verificandone termini, copertura e limiti prima di integrarla. Eseguire i controlli browser in un ambiente idoneo e completare le verifiche end-to-end prima della pubblicazione. Nessuna PR o merge eseguito.
+
+---
+
 ## 2026-10-17 — PR #129 completa, audit docs/112 e correzione prudenziale dello stato gara (00:50 UTC)
 
 **Stato GitHub dal vivo:** PR tecnica [#129](https://github.com/uamisjd/football-deep-analyzer/pull/129), head `2f10d42`, OPEN e MERGEABLE. Sul suo head i run #38987085075 hanno `test`, `site` e `browser` tutti SUCCESS; il run duplicato #38985411806 sul precedente head `1000469` è anch’esso tutto verde. Nessun merge eseguito: resta al committente. La PR documentale #128 è fusa. Daily/deploy #38983052624 riuscito alle 23:58 UTC.

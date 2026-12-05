@@ -1453,3 +1453,28 @@ def test_effetto_valore_titolari_si_calcola_dall_archivio_e_non_e_monotono_per_f
     frase = ma.market_sentence()
     assert "sulle 6 gare" in frase and "non cresce in modo regolare" in frase
     assert "monotono" not in frase
+
+
+def test_prossima_gara_usa_l_istante_della_build_anche_dopo_la_soglia():
+    """Il gate non cambia classifica solo perché verifica dopo la finestra di tre ore."""
+    from fda.site.analysis import MatchAnalysis
+    from scripts.verify_site import build_timestamp
+
+    kickoff = pd.Timestamp('2026-12-05T15:15:00Z')
+    build_time = kickoff + pd.Timedelta(hours=2, minutes=59)
+    ma = MatchAnalysis.__new__(MatchAnalysis)
+    ma.fixtures = pd.DataFrame([
+        {"match_id": 1, "utc_kickoff": kickoff, "home_id": 10, "away_id": 30},
+        {"match_id": 2, "utc_kickoff": kickoff + pd.Timedelta(days=7), "home_id": 10, "away_id": 40},
+    ])
+    ma.lineup = pd.DataFrame([
+        {"match_id": 1, "team_id": 10, "player_id": 8, "role": "unavailable"},
+        {"match_id": 2, "team_id": 10, "player_id": 9, "role": "unavailable"},
+    ])
+    html = f'<span class="updated">aggiornato <time datetime="{build_time.isoformat()}">ora</time></span>'
+    extracted = build_timestamp(html)
+    assert extracted is not None
+    assert ma._unavailable_next_match(10, now=extracted) == {8}
+    assert ma._unavailable_next_match(10, now=kickoff + pd.Timedelta(hours=3, minutes=1)) == {9}
+    assert build_timestamp('<span class="updated">vecchia pagina</span>') is None
+    assert build_timestamp('<span class="updated"><time datetime="invalid">ora</time></span>') is None

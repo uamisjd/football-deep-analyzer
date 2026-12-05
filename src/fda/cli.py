@@ -214,8 +214,16 @@ def collect_cmd(
             console.print(f"  [red]{r.league}[/red] {e[:160]}")
     console.print(store.summary().to_string(index=False))
     store.close()
-    if any(r.errors for r in reports) and all(r.fixtures == 0 for r in reports):
-        raise typer.Exit(code=1)      # tutto fallito → il run in Actions deve risultare rosso
+    # I report comprendono anche le coppe: le loro fixture non aggiornano il calendario
+    # dei sette campionati e non devono mascherarne il fallimento totale.
+    league_set = {lg.key for lg in leagues(league_keys or None)}
+    league_reports = [r for r in reports if r.league in league_set]
+    if not league_reports or all(r.fixtures == 0 for r in league_reports):
+        # Un payload vuoto può non generare eccezioni: non pubblicare un sito costruito
+        # sul calendario precedente come se la raccolta fosse riuscita.
+        console.print("[red]Raccolta interrotta: nessun calendario di campionato aggiornato; "
+                      "pubblicazione bloccata.[/red]")
+        raise typer.Exit(code=1)
 
 
 @app.command("db")

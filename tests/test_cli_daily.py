@@ -7,6 +7,8 @@ old[:max_backfill] alla prima lega senza Understat (NED1).
 import warnings
 
 import pandas as pd
+import pytest
+import typer
 
 import fda.collect as collect_mod
 import fda.site.build as site_build_mod
@@ -33,7 +35,7 @@ def test_daily_passes_int_limits_to_collect(tmp_path, monkeypatch):
     def fake_collect_all(keys=None, store=None, **kw):
         captured.update(kw)
         from datetime import UTC, datetime
-        return [CollectReport(league="ITA1", run_at=datetime.now(UTC))]
+        return [CollectReport(league="ITA1", run_at=datetime.now(UTC), fixtures=1)]
 
     monkeypatch.setattr(collect_mod, "collect_all", fake_collect_all)
     monkeypatch.setattr(store_mod, "Store", FakeStore)
@@ -77,7 +79,7 @@ def test_daily_passes_ints_to_calibrate(tmp_path, monkeypatch):
 
     def fake_collect_all(keys=None, store=None, **kw):
         from datetime import UTC, datetime
-        return [CollectReport(league="ITA1", run_at=datetime.now(UTC))]
+        return [CollectReport(league="ITA1", run_at=datetime.now(UTC), fixtures=1)]
 
     monkeypatch.setattr(collect_mod, "collect_all", fake_collect_all)
     monkeypatch.setattr(store_mod, "Store", StoreConBacktest)
@@ -95,3 +97,24 @@ def test_daily_passes_ints_to_calibrate(tmp_path, monkeypatch):
     assert captured["min_rows"] == 1200 and captured["folds"] == 6
     # dry_run deve essere False (non un OptionInfo truthy): la calibrazione va salvata
     assert captured.get("salvato") == "calibration"
+
+
+@pytest.mark.parametrize("reports_kind", ["empty", "no_fixtures", "error", "cups_only"])
+def test_daily_blocks_publication_without_updated_fixtures(tmp_path, monkeypatch, reports_kind):
+    from datetime import UTC, datetime
+
+    reports = [] if reports_kind == "empty" else [CollectReport(
+        league="ITA1", run_at=datetime.now(UTC),
+        errors=["fotmob: HTTP 401"] if reports_kind == "error" else [],
+    )]
+    if reports_kind == "cups_only":
+        reports.append(CollectReport(league="CUPS", run_at=datetime.now(UTC), fixtures=100))
+    monkeypatch.setattr(collect_mod, "collect_all", lambda *a, **kw: reports)
+    monkeypatch.setattr(store_mod, "Store", FakeStore)
+    built = []
+    monkeypatch.setattr(site_build_mod, "SiteBuilder", lambda *a, **kw: built.append(True))
+    monkeypatch.setattr(site_build_mod, "SITE_DIR", tmp_path)
+    with pytest.raises(typer.Exit) as exc:
+        daily_cmd(league_keys=["ITA1"], skip_predict=True)
+    assert exc.value.exit_code == 1
+    assert not built

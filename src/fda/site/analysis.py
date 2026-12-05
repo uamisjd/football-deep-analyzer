@@ -5561,7 +5561,7 @@ class MatchAnalysis:
         out.sort(key=lambda x: (x["num"] is None, x["num"] if x["num"] is not None else 999, x["name"]))
         return out[:8]
 
-    def _unavailable_next_match(self, team_id: int) -> set[int]:
+    def _unavailable_next_match(self, team_id: int, now: Any | None = None) -> set[int]:
         """Giocatori indisponibili nella **prossima gara** della squadra (distinta FotMob).
 
         Le card pre-partita non devono mettere fra i decisivi chi non giocherà la gara in
@@ -5579,7 +5579,8 @@ class MatchAnalysis:
         if not {"match_id", "team_id", "player_id", "role"} <= set(lu.columns):
             return set()
         k = pd.to_datetime(fx.utc_kickoff, utc=True, errors="coerce")
-        soglia = pd.Timestamp.now(tz="UTC") - pd.Timedelta(hours=3)
+        soglia = pd.to_datetime(now, utc=True) if now is not None else pd.Timestamp.now(tz="UTC")
+        soglia -= pd.Timedelta(hours=3)
         mine = fx[((fx.home_id == team_id) | (fx.away_id == team_id)) & (k >= soglia)]
         if mine.empty:
             return set()
@@ -5630,7 +5631,7 @@ class MatchAnalysis:
         out = keys.merge(wide, on=["match_id", "player_id"], how="inner")
         return out[cols]
 
-    def bench_jolly(self, team_id: int, n: int = 3) -> list[dict[str, Any]]:
+    def bench_jolly(self, team_id: int, n: int = 3, *, now: Any | None = None) -> list[dict[str, Any]]:
         """Jolly dalla panchina: subentrati ripetuti, con rata xG+xA/90 stabilizzata.
 
         Entrano solo i giocatori con almeno ``JOLLY_MIN_SUBS`` subentri **con minuti** e una media
@@ -5653,7 +5654,7 @@ class MatchAnalysis:
             g = w.groupby("player_id").agg(n_sub=("match_id", "nunique"), avg_min=("min", "mean"),
                                            mins=("min", "sum"), xg=("xg", "sum"), xa=("xa", "sum"))
             g = g[(g.n_sub >= self.JOLLY_MIN_SUBS) & (g.avg_min >= self.JOLLY_MIN_AVG_MIN)]
-            g = g[~g.index.isin(self._unavailable_next_match(team_id))]
+            g = g[~g.index.isin(self._unavailable_next_match(team_id, now=now))]
             if g.empty:
                 return []
             pool = self._sub_pool_rate()
@@ -5676,7 +5677,7 @@ class MatchAnalysis:
         except Exception:                                  # la sezione è accessoria: mai bloccare la scheda
             return []
 
-    def team_key_players(self, team_id: int, n: int = 3) -> list[dict[str, Any]]:
+    def team_key_players(self, team_id: int, n: int = 3, *, now: Any | None = None) -> list[dict[str, Any]]:
         """Classifica per media voto di stagione (card «I giocatori che decidono»).
 
         Top ``n`` per media dei voti gara (``rating_avg`` da ``player_stats``, la stessa base
@@ -5688,7 +5689,7 @@ class MatchAnalysis:
         """
         agg = self._season_player_stats(team_id)
         if not agg.empty and "player_id" in agg.columns:
-            agg = agg[~agg.player_id.isin(self._unavailable_next_match(team_id))]
+            agg = agg[~agg.player_id.isin(self._unavailable_next_match(team_id, now=now))]
         if agg.empty or "minutes_played" not in agg.columns:
             return []
         mins = agg.minutes_played.fillna(0.0)
@@ -6116,7 +6117,7 @@ class MatchAnalysis:
         pool, (lg, rl) = trovato
         return pool, group_label(lg, rl)
 
-    def key_players_deep(self, team_id: int, n: int = 3) -> dict[str, Any] | None:
+    def key_players_deep(self, team_id: int, n: int = 3, *, now: Any | None = None) -> dict[str, Any] | None:
         """Giocatori decisivi di stagione: contributo offensivo per 90 minuti (di stagione).
 
         Metrica (xG + xA) per 90: FotMob pubblica ``expected_goals`` e ``expected_assists``
@@ -6130,7 +6131,7 @@ class MatchAnalysis:
         """
         agg = self._season_player_stats(team_id)
         if not agg.empty and "player_id" in agg.columns:
-            agg = agg[~agg.player_id.isin(self._unavailable_next_match(team_id))]
+            agg = agg[~agg.player_id.isin(self._unavailable_next_match(team_id, now=now))]
         if agg.empty or "minutes_played" not in agg.columns:
             return None
         mins = agg.minutes_played.fillna(0.0)
@@ -7265,7 +7266,7 @@ class MatchAnalysis:
         return s
 
     # ---- contesto completo ----------------------------------------------------------------------------
-    def build(self, match_id: int) -> dict[str, Any] | None:
+    def build(self, match_id: int, now: Any | None = None) -> dict[str, Any] | None:
         fx = self.fixtures[self.fixtures.match_id == match_id] if not self.fixtures.empty else pd.DataFrame()
         if fx.empty:
             return None
@@ -7277,7 +7278,7 @@ class MatchAnalysis:
         # dichiara una delle due fonti; per il punteggio si preferisce la fonte che dichiara il
         # finale, altrimenti i dettagli con fallback alle fixture. La stessa regola alimenta le
         # liste, così status e risultato non cambiano attraversando il link della card.
-        state = effective_match_state(f, info)
+        state = effective_match_state(f, info, now=now)
         status = state["status"]
         weather = self._weather(match_id, _val(info, "weather_desc"),
                                 _val(info, "weather_temp_c"), _val(info, "weather_precip_chance"))
@@ -7368,8 +7369,8 @@ class MatchAnalysis:
             "season_compare": self.season_compare(self.standing(f["home_name"]), self.standing(f["away_name"])),
             "home_unavailable": self.unavailable(match_id, home_id), "away_unavailable": self.unavailable(match_id, away_id),
             "home_starters": self.starters(match_id, home_id), "away_starters": self.starters(match_id, away_id),
-            "home_key_players": self.team_key_players(home_id),
-            "away_key_players": self.team_key_players(away_id),
+            "home_key_players": self.team_key_players(home_id, now=now),
+            "away_key_players": self.team_key_players(away_id, now=now),
             "insights": (self.match_insights(match_id, home_id, away_id,
                                              f["home_name"], f["away_name"], kickoff, n=5,
                                              league_id=f.get("league_id"))
@@ -7378,10 +7379,10 @@ class MatchAnalysis:
             "away_arrival": self.arrival_trend(f["away_name"], away_id) if status != "finished" else None,
             "h2h_pattern": (self.h2h_pattern(match_id, home_id, away_id, kickoff)
                             if status != "finished" else None),
-            "home_key_deep": self.key_players_deep(home_id) if status != "finished" else None,
-            "home_jolly": self.bench_jolly(home_id) if status != "finished" else [],
-            "away_jolly": self.bench_jolly(away_id) if status != "finished" else [],
-            "away_key_deep": self.key_players_deep(away_id) if status != "finished" else None,
+            "home_key_deep": self.key_players_deep(home_id, now=now) if status != "finished" else None,
+            "home_jolly": self.bench_jolly(home_id, now=now) if status != "finished" else [],
+            "away_jolly": self.bench_jolly(away_id, now=now) if status != "finished" else [],
+            "away_key_deep": self.key_players_deep(away_id, now=now) if status != "finished" else None,
             "clash_ranks": self.clash_ranks(f["home_name"], f["away_name"])
                            if status != "finished" else None,
             "home_key_status": self.key_status(match_id, home_id) if status != "finished" else {},

@@ -18,6 +18,7 @@ import math
 import re
 import unicodedata
 from collections import Counter
+from datetime import datetime
 from html import unescape as html_unescape
 from html.parser import HTMLParser
 from pathlib import Path
@@ -1512,6 +1513,18 @@ def check_due_squadre(site: Path, data: Path | None) -> tuple[list[str], int]:
     print(f"[44] schede con «Le due squadre» verificate: {n_pagine} pagine, "
           f"{n_pannelli} riquadri di squadra, {n_rif} riferimenti di lega")
     return fails, checks
+
+
+def build_timestamp(html: str) -> datetime | None:
+    """Istante UTC della build pubblicato nell'intestazione; None per vecchie pagine."""
+    match = re.search(r'<span class="updated">.*?<time datetime="([^"]+)"', html, re.DOTALL)
+    if not match:
+        return None
+    try:
+        stamp = datetime.fromisoformat(match.group(1))
+    except ValueError:
+        return None
+    return stamp if stamp.tzinfo is not None else None
 
 
 def check_numbers(site: Path, data: Path | None) -> tuple[list[str], int]:
@@ -4036,12 +4049,15 @@ def check_numbers(site: Path, data: Path | None) -> tuple[list[str], int]:
         txt = html_unescape(html)
         mid = int(pg.stem)
         fr = fx19[fx19.match_id == mid].iloc[0]
+        # La classifica dipende dalla prossima gara entro la finestra di 3 ore: usa
+        # l'istante della pagina, non quello (potenzialmente successivo) del gate.
+        as_of = build_timestamp(html)
         exp = {"starter": 0, "sub": 0, "unavailable": 0}
         alerts = 0
         listed = False
         for tid in (int(fr.home_id), int(fr.away_id)):
             sts = ma19.key_status(mid, tid)
-            kp = ma19.key_players_deep(tid)
+            kp = ma19.key_players_deep(tid, now=as_of)
             rows = (kp or {}).get("rows") or []
             if rows:
                 listed = True
@@ -5426,9 +5442,10 @@ def check_terza_coppia(site: Path, data: Path | None) -> tuple[list[str], int]:
                     fails.append(f"{pg.name}: «titolare probabile» a distinta ufficiale")
             liste = voti_re.findall(blocco)
             colonne = re.split(r"<h3[^>]*>", blocco)[1:3]
-            voti = {tid: ma.team_key_players(tid) for tid, _tnome in squadre}
+            as_of = build_timestamp(html)
+            voti = {tid: ma.team_key_players(tid, now=as_of) for tid, _tnome in squadre}
             for (tid, _tnome), col in zip(squadre, colonne):
-                deep = ma.key_players_deep(tid)
+                deep = ma.key_players_deep(tid, now=as_of)
                 if deep is not None:
                     checks += 1
                     n_voti += 1

@@ -81,6 +81,29 @@ def test_extract_diagnostics_tail_fallback(tmp_path: Path) -> None:
     assert "riga 0" not in res  # solo la coda
 
 
+def test_extract_diagnostics_includes_final_failure_after_handled_errors(tmp_path: Path) -> None:
+    p = tmp_path / "run.log"
+    p.write_text(
+        "Avvio raccolta\nERROR: FotMob HTTP 401\n"
+        + "\n".join(f"raccolta {i}" for i in range(50))
+        + "\nTraceback (most recent call last):\nRuntimeError: errore finale\n",
+        encoding="utf-8",
+    )
+    res = ci_alert.extract_diagnostics([p], max_lines_per_log=10)
+    assert "FotMob HTTP 401" in res
+    assert "RuntimeError: errore finale" in res
+    assert "righe intermedie omesse" in res
+    assert "raccolta 25" not in res
+
+
+def test_extract_diagnostics_does_not_duplicate_overlapping_windows(tmp_path: Path) -> None:
+    p = tmp_path / "run.log"
+    p.write_text("\n".join([*(f"riga {i}" for i in range(20)), "ERROR finale"]))
+    res = ci_alert.extract_diagnostics([p], max_lines_per_log=10)
+    assert res.count("ERROR finale") == 1
+    assert "righe intermedie omesse" not in res
+
+
 def test_format_bodies() -> None:
     ctx = {
         "repo": "uamisjd/football-deep-analyzer",

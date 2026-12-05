@@ -95,6 +95,23 @@ try {
     }
     await context.close();
   }
+  // L'avviso deve funzionare anche su un sito statico bloccato dopo il deploy.
+  const indexHtml = await readFile(join(root, 'index.html'), 'utf8');
+  const stamp = /<span class="updated">.*?<time datetime="([^"]+)"/s.exec(indexHtml)?.[1];
+  const builtAt = Date.parse(stamp || '');
+  if (!Number.isFinite(builtAt)) {
+    failures.push({type:'freshness',message:'Timestamp della build assente o non valido'});
+  } else {
+    for (const [hours, visible] of [[23, false], [25, true]]) {
+      const context = await browser.newContext();
+      await context.addInitScript(now => { Date.now = () => now; }, builtAt + hours * 3600000);
+      const page = await context.newPage();
+      await page.goto(`${base}/index.html`, {waitUntil:'load'});
+      if (await page.locator('#staleNotice').isVisible() !== visible)
+        failures.push({type:'freshness',message:`Avviso a ${hours} ore: visibilità errata`});
+      await context.close();
+    }
+  }
 } catch (err) {
   failures.push({type:'harness',message:err.message});
 } finally {

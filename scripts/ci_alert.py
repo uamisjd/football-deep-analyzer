@@ -105,20 +105,23 @@ def extract_diagnostics(log_files: list[Path | str], max_lines_per_log: int = 25
             if not lines:
                 continue
 
-            # Cerca se ci sono righe con errori evidenti
+            # Gli errori delle fonti possono essere gestiti e precedere di molto il vero
+            # fallimento. Conserva sia il primo indizio sia la coda, dove si trovano la
+            # conclusione del comando e l'eventuale traceback non gestito (issue #159).
             err_indices = [
-                i
-                for i, ln in enumerate(lines)
+                i for i, ln in enumerate(lines)
                 if any(kw in ln.lower() for kw in ERROR_KEYWORDS)
             ]
-
-            if err_indices:
-                # Prende dal primo errore rilevato (o una finestra sensata)
+            if err_indices and len(lines) > max_lines_per_log:
+                first_budget = max_lines_per_log // 2
+                tail_budget = max_lines_per_log - first_budget
                 start_idx = max(0, err_indices[0] - 2)
-                end_idx = min(len(lines), start_idx + max_lines_per_log)
+                end_idx = min(start_idx + first_budget, len(lines) - tail_budget)
                 excerpt_lines = lines[start_idx:end_idx]
+                if end_idx < len(lines) - tail_budget:
+                    excerpt_lines.append("... (righe intermedie omesse) ...")
+                excerpt_lines.extend(lines[-tail_budget:])
             else:
-                # Altrimenti prende la coda del file
                 excerpt_lines = lines[-max_lines_per_log:]
 
             excerpt = "\n".join(excerpt_lines)

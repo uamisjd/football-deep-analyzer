@@ -887,7 +887,8 @@ class SiteBuilder:
         built: set[int] = set()
         base_url = "https://uamisjd.github.io/football-deep-analyzer"
         for mid in sorted(match_ids):
-            ctx = self.analysis.build(mid)
+            # Usa l'istante delle liste anche se la generazione attraversa il kickoff.
+            ctx = self.analysis.build(mid, now=self.now)
             if not ctx:
                 continue
             ctx["utc_kickoff"] = pd.Timestamp(ctx["utc_kickoff"]).tz_convert(self.tz)

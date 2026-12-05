@@ -118,7 +118,7 @@ def test_build_marca_in_verifica_i_dati_partita_scaduti(tmp_path):
     scheda = BeautifulSoup((out / "partite" / f"{match_id}.html").read_text(encoding="utf-8"), "html.parser")
     assert scheda.select_one(".match-hero .result").get_text(strip=True) == "vs"
     assert scheda.select_one(".match-hero .date").get_text(strip=True).startswith("stato non verificato")
-    avviso = scheda.select_one('[role="status"]')
+    avviso = scheda.select_one('main [role="status"]')
     assert avviso is not None and "Nessun punteggio live viene mostrato" in avviso.get_text(" ", strip=True)
     st.close()
 
@@ -325,3 +325,32 @@ def test_scala_della_barra_tollera_il_doppio_arrotondamento():
         assert mod._scala_ok(pubblicato, percentile), (pubblicato, percentile)
     for pubblicato, percentile in casi_ko:
         assert not mod._scala_ok(pubblicato, percentile), (pubblicato, percentile)
+
+
+def test_lista_e_scheda_usano_l_istante_della_build(tmp_path):
+    """Anche se la build supera la soglia dei 30 minuti, la fotografia è unica."""
+    st = _seed(tmp_path)
+    match_id = 5749669
+    now = datetime(2026, 10, 16, 12, 0, tzinfo=UTC)
+    fx = st.read("fixtures")
+    mask = fx.match_id == match_id
+    fx.loc[mask, "utc_kickoff"] = now - timedelta(minutes=29)
+    fx.loc[mask, "status"] = "scheduled"
+    st.write("fixtures", fx)
+    mi = st.read("match_info")
+    mi.loc[mi.match_id == match_id, "status"] = "scheduled"
+    st.write("match_info", mi)
+
+    out = tmp_path / "sito"
+    builder = SiteBuilder(store=st, out_dir=out)
+    builder.now = now
+    ids = builder.build_indexes(st.read("fixtures"))
+    assert match_id in ids
+    builder.build_match_pages({match_id})
+    today = BeautifulSoup((out / "index.html").read_text(encoding="utf-8"), "html.parser")
+    link = today.select_one(f'article.match-card[data-match-card] a[href="partite/{match_id}.html"]')
+    card = link.find_parent("article")
+    detail = BeautifulSoup((out / "partite" / f"{match_id}.html").read_text(encoding="utf-8"), "html.parser")
+    assert card["data-status"] == "scheduled"
+    assert "calcio d'inizio" in detail.select_one(".match-hero .date").get_text(" ", strip=True)
+    st.close()
