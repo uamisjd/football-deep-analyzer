@@ -39,6 +39,10 @@ jobs:
           if selected:
               for line in selected[-20:]:
                   notice('Site run 47580724663: ' + line[-900:])
+              for index, line in enumerate(lines):
+                  if 'PROBLEMI (' in line:
+                      for detail in lines[index + 1:index + 16]:
+                          notice('Dettaglio site: ' + detail[-900:])
           else:
               notice('Nessuna riga diagnostica site: ' + pathlib.Path('diag/site-error').read_text(errors='replace')[:500])
           report = pathlib.Path('diag/browser/report.json')
