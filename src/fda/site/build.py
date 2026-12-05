@@ -68,6 +68,51 @@ NAIVE_MIN = 30
 STORICO_MINIMO = 10
 
 
+def last_calendar_checks(status: pd.DataFrame, league_keys: list[str], now: datetime) -> datetime | None:
+    """Data del più vecchio ultimo controllo riuscito, o None se non verificabile.
+
+    Non certifica che i dati siano aggiornati: una risposta può provenire da cache,
+    essere incompleta o avere errori che il controllo della fonte non ha rilevato.
+    Un ultimo tentativo fallito, un timestamp futuro/ingenuo, un conteggio mancante
+    o un report assente fanno degradare prudentemente il messaggio a «non verificato».
+    """
+    if not league_keys or status.empty or not {"source", "run_at", "ok", "rows"}.issubset(status.columns):
+        return None
+    if now.tzinfo is None or now.utcoffset() is None:
+        raise ValueError("now deve includere il fuso")
+    timestamps = []
+    for key in league_keys:
+        rows = status[status["source"] == f"fotmob:{key}"]
+        if rows.empty:
+            return None
+        valid = []
+        for row in rows.itertuples(index=False):
+            try:
+                stamp = pd.Timestamp(row.run_at)
+                if pd.isna(stamp) or stamp.tzinfo is None or stamp.utcoffset() is None:
+                    return None
+                stamp = stamp.tz_convert(UTC)
+                if stamp > now:
+                    return None
+                valid.append((stamp, row.ok, row.rows))
+            except (TypeError, ValueError, OverflowError):
+                return None
+        latest = max(stamp for stamp, _, _ in valid)
+        # Due report con lo stesso istante non sono affidabili se uno fallisce.
+        for stamp, ok, count in valid:
+            if stamp == latest:
+                if not isinstance(ok, (bool, np.bool_)) or not ok:
+                    return None
+                try:
+                    number = float(count)
+                except (TypeError, ValueError):
+                    return None
+                if not np.isfinite(number) or number <= 0:
+                    return None
+        timestamps.append(latest.to_pydatetime())
+    return min(timestamps)
+
+
 def outcome_freqs(hist: pd.DataFrame) -> dict[str, tuple[np.ndarray, int]]:
     """Frequenze reali 1·X·2 per ``league_key`` (+ chiave «Tutti») da ``history.parquet``.
 
@@ -268,6 +313,8 @@ class SiteBuilder:
         self.now = datetime.now(UTC)
         self.league_names = {lg.fotmob_id: lg.name for lg in leagues()}
         self.league_keys = {lg.fotmob_id: lg.key for lg in leagues()}
+        self.calendar_checked_at = last_calendar_checks(
+            self.store.read("source_status"), list(self.league_keys.values()), self.now)
         self.analysis = MatchAnalysis(self.store)
         self.audit_rows: list[dict[str, Any]] = []
         self._assets_done = False
@@ -325,7 +372,9 @@ class SiteBuilder:
             section = next((s for prefix, s in self.NAV_PREFIXES if rel_path.startswith(prefix)), "")
         # SEO: percorso canonico per <link rel="canonical"> e og:url
         canonical_path = ctx.pop("canonical_path", rel_path if rel_path != "index.html" else "")
-        html = self.env.get_template(template).render(root=root, generated_at=self.now, section=section, canonical_path=canonical_path, **ctx)
+        html = self.env.get_template(template).render(
+            root=root, generated_at=self.now, section=section, canonical_path=canonical_path,
+            calendar_checked_at=self.calendar_checked_at, **ctx)
         path = self.out / rel_path
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(html, encoding="utf-8")

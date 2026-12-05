@@ -1,3 +1,11 @@
+## 2026-12-05 — Controllo dell’età dei calendari (branch, non pubblicato)
+
+L’utente ha confermato la scelta senza account. Il nuovo avviso confronta gli ultimi report FotMob di tutte le leghe e segnala dati vecchi o non verificabili anche se la build è recente; non garantisce qualità o completezza e non ripristina le fonti. Sui dati locali l’ultimo controllo più vecchio è del 30/11 23:22 UTC. Dodici test specifici e **1.100 test** complessivi superati; Ruff e `git diff --check` puliti. Build offline riuscita (762 partite, 2.364 fixture, 7.970 giocatori); verifica offline 338.500 controlli senza problemi, parità su 111 schede, 39.423 misure a 375 px senza problemi. La misura a 375 px non è un browser; browser locale non disponibile.
+
+La prova filtrata su worldcup26 restituisce zero eventi per 4 leghe, eventi per 2 e 502 per 1; filtri e diritti upstream ancora da chiarire, nessuna fonte integrata. Dettagli e limiti in [docs/121](121_calendari_non_aggiornati_2026-12-05.md). Sito pubblico ancora fermo al 1/12, nessun deploy. Nei run precedenti `47577861898` e `47576985755`, job test e site riusciti ma browser fallito; log non scaricabili (`EOF`), causa non accertata. Il run `47578770312` era ancora in corso all’ultimo controllo. Non dichiarare CI verde.
+
+---
+
 ## 2026-12-05 — Ripristino e controllo per campionato
 
 L'utente chiede un percorso più rapido, concentrato su ripristino e schede pre-gara. `collect_cmd` blocca ora il daily se **anche uno solo dei campionati selezionati** non ha report o fixture; le coppe non mascherano i guasti. I test coprono fallimento parziale, report duplicati e successo; il blocco non dimostra freschezza/completamento e può fermare tutta la pubblicazione per un guasto parziale. Suite locale **1.088 passati**, Ruff e `pip check` puliti. Nessun deploy o integrazione nuova.

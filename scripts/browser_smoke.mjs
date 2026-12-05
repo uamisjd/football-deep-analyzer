@@ -111,6 +111,23 @@ try {
         failures.push({type:'freshness',message:`Avviso a ${hours} ore: visibilità errata`});
       await context.close();
     }
+    // Build recente ma ultimo controllo del calendario diverso: non scambiarli.
+    if (!/data-checked-at="[^"]*"/.test(indexHtml)) {
+      failures.push({type:'freshness',message:'Data di controllo calendari assente'});
+    } else {
+      for (const [hours, visible] of [[23, false], [25, true], [null, true]]) {
+        const checked = hours === null ? '' : new Date(builtAt - hours * 3600000).toISOString();
+        const html = indexHtml.replace(/data-checked-at="[^"]*"/, `data-checked-at="${checked}"`);
+        const context = await browser.newContext();
+        await context.addInitScript(now => { Date.now = () => now; }, builtAt);
+        const page = await context.newPage();
+        await page.route('**/index.html', route => route.fulfill({contentType:'text/html',body:html}));
+        await page.goto(`${base}/index.html`, {waitUntil:'load'});
+        if (await page.locator('#calendarNotice').isVisible() !== visible)
+          failures.push({type:'freshness',message:`Avviso calendario a ${hours ?? 'data mancante'}: visibilità errata`});
+        await context.close();
+      }
+    }
   }
 } catch (err) {
   failures.push({type:'harness',message:err.message});

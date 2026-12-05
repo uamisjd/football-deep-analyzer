@@ -100,6 +100,12 @@
     calendari, risultati e analisi potrebbero non essere aggiornati.
     <a href="{{ root }}stato.html">Stato delle fonti</a>
   </div>
+  <div id="calendarNotice" class="stale-notice"
+       data-checked-at="{{ calendar_checked_at.isoformat() if calendar_checked_at else '' }}"{% if calendar_checked_at and (generated_at - calendar_checked_at).total_seconds() <= 86400 %} hidden{% endif %}>
+    <b>Calendari da verificare.</b> L'ultimo controllo disponibile per tutti i campionati è vecchio o non verificabile.
+    Date e orari potrebbero essere cambiati: controllali prima di usarli.
+    <a href="{{ root }}stato.html">Stato delle fonti</a>
+  </div>
   <noscript><div class="stale-notice">Pagina statica generata il {{ generated_at|it_utc }} (ora italiana):
     controlla la data, perché i dati potrebbero non essere aggiornati.</div></noscript>
 </div>
@@ -145,6 +151,17 @@
       var refreshNotice=function(){ notice.hidden=!(Number.isFinite(builtAt) && Date.now()-builtAt>24*60*60*1000); };
       refreshNotice();
       window.setInterval(refreshNotice, 60000);
+    }
+    // Il calendario può essere vecchio anche se la pagina è stata appena costruita.
+    var calendarNotice=document.getElementById('calendarNotice');
+    if(calendarNotice){
+      var checkedAt=Date.parse(calendarNotice.getAttribute('data-checked-at'));
+      var refreshCalendarNotice=function(){
+        var age=Date.now()-checkedAt;
+        calendarNotice.hidden=Number.isFinite(checkedAt) && age>=0 && age<=24*60*60*1000;
+      };
+      refreshCalendarNotice();
+      window.setInterval(refreshCalendarNotice, 60000);
     }
     var btn=document.getElementById('themeToggle');
     if(btn){
