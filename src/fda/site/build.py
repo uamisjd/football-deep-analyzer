@@ -1102,7 +1102,7 @@ class SiteBuilder:
         self._render("laboratorio.html", "laboratorio.html", lab=lab_leaderboard(self.store.read("model_lab")),
                      prosp=prosp)
 
-    def build_accuracy(self, fx: pd.DataFrame) -> None:
+    def build_accuracy(self, fx: pd.DataFrame, match_pages: set[int] | None = None) -> None:
         preds = self.store.read("predictions")
         # baseline naive = frequenze reali per lega (docs/19 §1.6); chiave = league_key
         base_freqs = outcome_freqs(self.store.read("history"))
@@ -1163,7 +1163,8 @@ class SiteBuilder:
                 fxn = fx.set_index("match_id")
                 for r in p.sort_values("utc_kickoff_fx" if "utc_kickoff_fx" in p.columns else "utc_kickoff", ascending=False).head(40).itertuples(index=False):
                     recent.append({"date": pd.Timestamp(getattr(r, "utc_kickoff_fx", r.utc_kickoff)).tz_convert(self.tz).strftime("%d/%m"),
-                                   "match_id": int(r.match_id), "home": fxn.loc[r.match_id, "home_name"],
+                                   "match_id": int(r.match_id), "has_page": int(r.match_id) in (match_pages or set()),
+                                   "home": fxn.loc[r.match_id, "home_name"],
                                    "away": fxn.loc[r.match_id, "away_name"], "hg": int(r.home_goals), "ag": int(r.away_goals),
                                    "p_home": r.p_home, "p_draw": r.p_draw, "p_away": r.p_away, "p_real": r.p_real,
                                    # terna pubblicata come «61 / 24 / 15»: tre arrotondamenti indipendenti
@@ -1442,7 +1443,7 @@ class SiteBuilder:
             ids |= fin & fx_fin
         built = self.build_match_pages(ids)
         n_players = self.build_players(built)
-        self.build_accuracy(fx)
+        self.build_accuracy(fx, match_pages=built)
         self.build_laboratorio()
         self.build_stagione()
         self.build_status()

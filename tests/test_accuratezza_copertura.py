@@ -133,3 +133,17 @@ def test_grafico_mercati_pubblicato(tmp_path):
     figura = re.search(r'<figure class="grafico">.*?</figure>', html, re.DOTALL).group(0)
     assert figura.count("<circle") == 9
     assert "Punto verde = dentro l'intervallo, punto rosso = fuori." in html
+
+
+def test_accuratezza_collega_solo_schede_realmente_generate(tmp_path):
+    """Una gara valutata senza dettagli deve rimanere in tabella, senza link rotto."""
+    preds = [_pred(i, "2026-09-10 18:00+00:00", "2026-09-10 16:00+00:00") for i in (1, 2)]
+    fx = [_fx(i, "2026-09-10 18:00+00:00", 2, 1) for i in (1, 2)]
+    st = _store(tmp_path, preds, fx)
+    out = tmp_path / "site"
+    SiteBuilder(store=st, out_dir=out).build_accuracy(st.read("fixtures"), match_pages={1})
+    html = (out / "accuratezza.html").read_text(encoding="utf-8")
+    assert '<a href="partite/1.html">Casa - Ospite</a>' in html
+    assert '<span data-match-id="2">Casa - Ospite</span>' in html
+    assert 'href="partite/2.html"' not in html
+    st.close()

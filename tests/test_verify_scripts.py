@@ -983,3 +983,18 @@ def test_verify_site_percentuali_accuratezza(tmp_path):
                    encoding="utf-8")
     fails, _ = vs.check_pct_accuratezza(tmp_path, tmp_path)
     assert any("p_real 21%" in f for f in fails), fails
+
+
+def test_accuratezza_verifica_anche_gare_senza_scheda(tmp_path):
+    vs = _site_module()
+    _accuratezza_finta(tmp_path)
+    page = tmp_path / "accuratezza.html"
+    html = page.read_text(encoding="utf-8")
+    html = html.replace('<a href="partite/1000.html">A - B</a>',
+                        '<span data-match-id="1000">A - B</span>')
+    page.write_text(html, encoding="utf-8")
+    fails, checks = vs.check_pct_accuratezza(tmp_path, tmp_path)
+    assert not fails and checks == 2 * 2 + 9 * 3 + 2
+    page.write_text(html.replace('<td class="r">50%</td></tr>', '<td class="r">49%</td></tr>'), encoding="utf-8")
+    fails, _ = vs.check_pct_accuratezza(tmp_path, tmp_path)
+    assert any('1000 p_real 49%' in failure for failure in fails)

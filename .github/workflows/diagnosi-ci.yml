@@ -54,3 +54,46 @@ jobs:
           else:
               notice('Report browser non recuperato: ' + pathlib.Path('diag/browser-error').read_text(errors='replace')[:500])
           PY
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Scarica la build già usata dal browser fallito
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          run-id: 47578770312
+          name: site-smoke
+          path: diag/site
+          github-token: ${{ github.token }}
+      - run: npm ci && npx playwright install --with-deps chromium
+      - name: Individua il contenuto fuori schermo a 375 px
+        run: |
+          node --input-type=module <<'JS'
+          import { chromium } from 'playwright';
+          import { resolve } from 'node:path';
+          import { pathToFileURL } from 'node:url';
+          const browser = await chromium.launch({headless:true});
+          const page = await browser.newPage({viewport:{width:375,height:900}});
+          await page.goto(pathToFileURL(resolve('diag/site/index.html')).href);
+          await page.evaluate(() => document.fonts.ready);
+          const results = await page.evaluate(() => {
+            const width = innerWidth;
+            const nodes = [...document.querySelectorAll('body *')].filter(el => {
+              const r = el.getBoundingClientRect();
+              if (r.right <= width + 1 || r.width === 0 || getComputedStyle(el).visibility === 'hidden') return false;
+              for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+                const style = getComputedStyle(p);
+                if (['hidden','clip','auto','scroll'].includes(style.overflowX)) return false;
+              }
+              return true;
+            });
+            return {viewport:width, scroll:document.documentElement.scrollWidth,
+              nodes:nodes.slice(0,20).map(el => ({tag:el.tagName, class:el.className,
+                id:el.id, right:Math.round(el.getBoundingClientRect().right),
+                width:Math.round(el.getBoundingClientRect().width)}))};
+          });
+          const text = JSON.stringify(results).replaceAll('%','%25').replaceAll('\n','%0A');
+          console.log(`::notice::Mobile layout ${text}`);
+          await browser.close();
+          JS

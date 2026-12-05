@@ -4473,14 +4473,15 @@ def check_pct_accuratezza(site: Path, data: Path | None) -> tuple[list[str], int
 
     # C) tabella «Ultime partite valutate»: la probabilità dell'esito poi verificatosi
     rec_re = re.compile(r'<tr><td class="mut">[\d/]+</td>'
-                        r'<td><a href="[^"]*?partite/(\d+)\.html">[^<]*</a></td>'
-                        r'<td class="c">(\d+)-(\d+)</td>\s*'
+                        r'<td>(?:<a href="[^"]*?partite/(?P<link_id>\d+)\.html">[^<]*</a>'
+                        r'|<span data-match-id="(?P<plain_id>\d+)">[^<]*</span>)</td>'
+                        r'<td class="c">\d+-\d+</td>\s*'
                         r'<td class="r">\d+ / \d+ / \d+</td>\s*<td class="c">.*?</td>\s*'
-                        r'<td class="r">[\d,]+</td>\s*<td class="r">(\d+)%</td></tr>')
+                        r'<td class="r">[\d,]+</td>\s*<td class="r">(?P<hit>\d+)%</td></tr>')
     per_id = p.set_index("match_id")
     n_rec = 0
     for m in rec_re.finditer(h):
-        mid, hit_st = int(m.group(1)), int(m.group(4))
+        mid, hit_st = int(m.group("link_id") or m.group("plain_id")), int(m.group("hit"))
         if mid not in per_id.index:
             fails.append(f"accuratezza.html: partita {mid} nella tabella ma non fra le valutate")
             continue
