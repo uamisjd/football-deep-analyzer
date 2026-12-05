@@ -1,0 +1,52 @@
+# Diagnosi di due run storici, solo lettura: nessuna modifica di altri branch o dati.
+# I log sono accessibili al runner anche quando il sandbox non raggiunge lo storage Actions.
+name: Diagnosi CI
+on:
+  push:
+    branches: ["arena/**"]
+    paths: [".github/workflows/diagnosi-ci.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  diagnosi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Estrai informazioni dai controlli falliti
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -u
+          mkdir -p diag
+          gh run view 47580724663 --log-failed > diag/site.log 2> diag/site-error || true
+          gh run download 47578770312 --name browser-results --dir diag/browser > /dev/null 2> diag/browser-error || true
+          python3 - <<'PY'
+          import json
+          import pathlib
+          import re
+
+          def notice(message):
+              message = str(message).replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+              print(f'::notice::{message[:3000]}')
+
+          lines = pathlib.Path('diag/site.log').read_text(errors='replace').splitlines()
+          # Soltanto righe associate ai controlli, e alla conclusione dei passi.
+          selected = [line for line in lines if re.search(
+              r'problema|problem|errore|error|failure|fail|tropp[oa]|non conform|differenz|eccezion', line, re.I)]
+          if selected:
+              for line in selected[-20:]:
+                  notice('Site run 47580724663: ' + line[-900:])
+          else:
+              notice('Nessuna riga diagnostica site: ' + pathlib.Path('diag/site-error').read_text(errors='replace')[:500])
+          report = pathlib.Path('diag/browser/report.json')
+          if report.exists():
+              data = json.loads(report.read_text())
+              notice('Browser run 47578770312: ' + str(len(data.get('checks', []))) + ' visite, ' + str(len(data.get('failures', []))) + ' problemi')
+              for failure in data.get('failures', [])[:10]:
+                  notice('Browser: ' + json.dumps(failure, ensure_ascii=False)[:2500])
+          else:
+              notice('Report browser non recuperato: ' + pathlib.Path('diag/browser-error').read_text(errors='replace')[:500])
+          PY
