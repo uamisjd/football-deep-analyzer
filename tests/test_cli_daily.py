@@ -118,3 +118,37 @@ def test_daily_blocks_publication_without_updated_fixtures(tmp_path, monkeypatch
         daily_cmd(league_keys=["ITA1"], skip_predict=True)
     assert exc.value.exit_code == 1
     assert not built
+
+
+@pytest.mark.parametrize("kind", ["missing", "empty", "duplicate_failure"])
+def test_daily_blocks_when_a_selected_league_is_missing_or_empty(tmp_path, monkeypatch, kind):
+    """Una lega riuscita e le coppe non rendono fresco un altro campionato."""
+    from datetime import UTC, datetime
+
+    reports = [CollectReport(league="ITA1", run_at=datetime.now(UTC), fixtures=380),
+               CollectReport(league="CUPS", run_at=datetime.now(UTC), fixtures=100)]
+    if kind != "missing":
+        reports.append(CollectReport(league="ENG1", run_at=datetime.now(UTC), fixtures=0))
+    if kind == "duplicate_failure":
+        reports.append(CollectReport(league="ENG1", run_at=datetime.now(UTC), fixtures=380))
+    monkeypatch.setattr(collect_mod, "collect_all", lambda *a, **kw: reports)
+    monkeypatch.setattr(store_mod, "Store", FakeStore)
+    built = []
+    monkeypatch.setattr(site_build_mod, "SiteBuilder", lambda *a, **kw: built.append(True))
+    monkeypatch.setattr(site_build_mod, "SITE_DIR", tmp_path)
+    with pytest.raises(typer.Exit) as exc:
+        daily_cmd(league_keys=["ITA1", "ENG1"], skip_predict=True)
+    assert exc.value.exit_code == 1
+    assert not built
+
+
+def test_daily_allows_all_selected_leagues_with_fixtures(tmp_path, monkeypatch):
+    from datetime import UTC, datetime
+
+    reports = [CollectReport(league=key, run_at=datetime.now(UTC), fixtures=1)
+               for key in ("ITA1", "ENG1")]
+    monkeypatch.setattr(collect_mod, "collect_all", lambda *a, **kw: reports)
+    monkeypatch.setattr(store_mod, "Store", FakeStore)
+    monkeypatch.setattr(site_build_mod, "SiteBuilder", FakeBuilder)
+    monkeypatch.setattr(site_build_mod, "SITE_DIR", tmp_path)
+    daily_cmd(league_keys=["ITA1", "ENG1"], skip_predict=True)

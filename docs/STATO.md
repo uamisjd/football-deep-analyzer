@@ -1,3 +1,13 @@
+## 2026-12-05 — Ripristino e controllo per campionato
+
+L'utente chiede un percorso più rapido, concentrato su ripristino e schede pre-gara. `collect_cmd` blocca ora il daily se **anche uno solo dei campionati selezionati** non ha report o fixture; le coppe non mascherano i guasti. I test coprono fallimento parziale, report duplicati e successo; il blocco non dimostra freschezza/completamento e può fermare tutta la pubblicazione per un guasto parziale. Suite locale **1.088 passati**, Ruff e `pip check` puliti. Nessun deploy o integrazione nuova.
+
+Ricercata una fonte senza account: Sporting Events concede riuso con attribuzione, ma nel campione Serie A assegna a 10 gare del 6/12 le 20:00 UTC; per Genoa–Torino una fonte indipendente e archivio indicano 11:30 UTC. Non adatta senza verifiche, fonte/orari non immessi nel sito. Pagina ufficiale Bundesliga conferma il 6/12 per Schalke–Dortmund. ESPN è già usata nel progetto con endpoint non ufficiali: termini Disney USA pongono restrizioni sull'estrazione, applicabilità in Italia/agli endpoint da chiarire prima di espanderne l'uso. PR #130 aperta e unibile ma non aggiorna le fonti e test storici non ne confermano lo stato corrente. Dettagli in [docs/120](120_ripristino_priorita_gare_2026-12-05.md).
+
+**Blocco aperto:** fonte gratuita e affidabile senza registrazione non ancora dimostrata per sette leghe; FotMob resta 401, sito pubblico fermo al 1/12. Il prossimo passo è cercare/validare una fonte idonea; prima di un compromesso su accesso o qualità chiedere all'utente. CI GitHub del precedente commit: test verdi, build sito in corso al controllo, browser non ancora eseguito; nessuna PR o merge del nostro lavoro.
+
+---
+
 ## 2026-12-05 — Audit dei calendari delle prossime gare
 
 Creato `scripts/audit_prossime_openfootball.py`, confronto offline senza scritture dei sette JSON e dei Parquet per data e squadre; candidati non sono identità confermate. Finestra 6–12/12: 63 righe JSON, 46 senza orario sintatticamente valido, 20 candidati e 43 non abbinati per data e nomi (non percentuale di errori). Esempio Schalke–Dortmund: data JSON 5/12 contro 6/12 per archivio e OpenLigaDB; una fonte indipendente riporta 6/12, mentre la pagina ufficiale Bundesliga consultata non precisa il giorno. Limiti, fonte e tabella per lega in [docs/119](119_prossime_gare_confronto_openfootball_2026-12-05.md). Nessun dato di produzione modificato, nessuna fonte integrata.

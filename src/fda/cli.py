@@ -214,16 +214,20 @@ def collect_cmd(
             console.print(f"  [red]{r.league}[/red] {e[:160]}")
     console.print(store.summary().to_string(index=False))
     store.close()
-    # I report comprendono anche le coppe: le loro fixture non aggiornano il calendario
-    # dei sette campionati e non devono mascherarne il fallimento totale.
+    # Una lega riuscita (o le coppe) non deve nascondere un calendario assente in
+    # un'altra lega selezionata. Zero righe è un errore anche senza eccezioni.
     league_set = {lg.key for lg in leagues(league_keys or None)}
     league_reports = [r for r in reports if r.league in league_set]
-    if not league_reports or all(r.fixtures == 0 for r in league_reports):
-        # Un payload vuoto può non generare eccezioni: non pubblicare un sito costruito
-        # sul calendario precedente come se la raccolta fosse riuscita.
-        console.print("[red]Raccolta interrotta: nessun calendario di campionato aggiornato; "
+    missing = league_set - {r.league for r in league_reports}
+    empty = {r.league for r in league_reports if r.fixtures <= 0}
+    failed = sorted(missing | empty)
+    if not league_set or failed:
+        console.print("[red]Raccolta interrotta: calendario assente o vuoto per "
+                      f"{', '.join(failed) if failed else 'nessun campionato selezionato'}; "
                       "pubblicazione bloccata.[/red]")
         raise typer.Exit(code=1)
+    # La presenza di righe non dimostra che siano fresche o complete: servono
+    # controlli ulteriori prima di dichiarare un calendario affidabile.
 
 
 @app.command("db")
