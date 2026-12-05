@@ -1,3 +1,11 @@
+## 2026-12-05 — Diagnosi CI e correzioni (non pubblicate)
+
+Tramite runner GitHub in sola lettura sono state individuate due cause precise nei run precedenti: 5 link di Accuratezza verso schede non generate (`47580724663`) e overflow di home su mobile (`47578770312`: 416 px a viewport 375). La tabella ora linka solo schede generate mantenendo tutte le righe e il loro controllo numerico; i link-tag lunghi vanno a capo. Browser mirato sulla vecchia build con nuovo CSS: 375 su 375 (`47583521497`), non è la suite browser completa. Suite locale **1.102 test passati**, Ruff e `pip check` puliti. CI completa delle ultime modifiche ancora in corso al checkpoint.
+
+Non attivata Football Charts: prova senza chiave e condizioni per progetti privati non autorizzano automaticamente un sito pubblico con dati nel repo. Raccolta FotMob ancora bloccata, nessun deploy o ripristino; dettaglio in [docs/122](122_sblocco_ci_e_fonti_2026-12-05.md).
+
+---
+
 ## 2026-12-05 — Controllo dell’età dei calendari (branch, non pubblicato)
 
 L’utente ha confermato la scelta senza account. Il nuovo avviso confronta gli ultimi report FotMob di tutte le leghe e segnala dati vecchi o non verificabili anche se la build è recente; non garantisce qualità o completezza e non ripristina le fonti. Sui dati locali l’ultimo controllo più vecchio è del 30/11 23:22 UTC. Dodici test specifici e **1.100 test** complessivi superati; Ruff e `git diff --check` puliti. Build offline riuscita (762 partite, 2.364 fixture, 7.970 giocatori); verifica offline 338.500 controlli senza problemi, parità su 111 schede, 39.423 misure a 375 px senza problemi. La misura a 375 px non è un browser; browser locale non disponibile.
