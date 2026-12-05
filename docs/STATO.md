@@ -1,3 +1,11 @@
+## 2026-12-05 — Audit dei calendari delle prossime gare
+
+Creato `scripts/audit_prossime_openfootball.py`, confronto offline senza scritture dei sette JSON e dei Parquet per data e squadre; candidati non sono identità confermate. Finestra 6–12/12: 63 righe JSON, 46 senza orario sintatticamente valido, 20 candidati e 43 non abbinati per data e nomi (non percentuale di errori). Esempio Schalke–Dortmund: data JSON 5/12 contro 6/12 per archivio e OpenLigaDB; una fonte indipendente riporta 6/12, mentre la pagina ufficiale Bundesliga consultata non precisa il giorno. Limiti, fonte e tabella per lega in [docs/119](119_prossime_gare_confronto_openfootball_2026-12-05.md). Nessun dato di produzione modificato, nessuna fonte integrata.
+
+Verifiche: 6 test mirati, suite completa **1.084 passati**, Ruff e `pip check` puliti; il primo tentativo della suite è scaduto a oltre il 99%, la successiva esecuzione in background è riuscita. Prossimo: verificare calendari futuri, rinvii e copertura delle sette leghe tramite fonte autorizzata e aggiornamenti parsimoniosi; concordare eventuale integrazione e compromessi.
+
+---
+
 ## 2026-12-05 — Priorità alle gare future e primo sondaggio OpenLigaDB
 
 L'utente chiarisce che il sito gli serve soprattutto per informarsi sulle partite in programma prima di scommettere. Niente gare o vincite garantite: mantenere storico per forma, modelli e valutazione prospettica, ma dare priorità alla navigazione pre-gara. Non modificata la precedente decisione di non pubblicare quote; valore di una scommessa non dimostrabile senza prezzo effettivo e stime attendibili. Dettagli e priorità proposte in [docs/118](118_priorita_pregara_e_sondaggio_openligadb_2026-12-05.md).
