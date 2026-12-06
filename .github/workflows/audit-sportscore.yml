@@ -1,0 +1,45 @@
+# Sola lettura: la ricerca non modifica dati, sito, workflow di produzione o altri branch.
+name: Sondaggio SportScore
+on:
+  workflow_dispatch:
+  push:
+    branches: ["arena/8babefcf-football-deep-analyzer"]
+    paths:
+      - "scripts/audit_sportscore.py"
+      - ".github/workflows/audit-sportscore.yml"
+permissions:
+  contents: read
+concurrency:
+  group: sportscore-audit-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Sonda limitata, riassunto senza dati grezzi
+        shell: bash
+        run: |
+          set +e
+          python3 scripts/audit_sportscore.py --days 7 > "$RUNNER_TEMP/report.json"
+          status=$?
+          set -e
+          if [ -s "$RUNNER_TEMP/report.json" ]; then
+            python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          report = json.loads((Path(os.environ['RUNNER_TEMP']) / 'report.json').read_text())
+          print('::notice::SportScore ' + report['start_utc'] + ' UTC: ' + str(report['days']) + ' giorni; non dimostra completezza')
+          for league, result in report['leagues'].items():
+              summary = (f"{league}: {result['days_ok']}/{report['days']} giorni; "
+                         f"gare={result['rows']}, future={result['upcoming']}; "
+                         f"errori={len(result['errors'])}, anomalie={sum(result['warnings'].values())}")
+              print('::notice::' + summary)
+              for error in result['errors']:
+                  print('::warning::' + league + ': ' + error)
+          if report['stopped_on_block']:
+              print('::warning::Richieste interrotte per blocco o limite')
+          PY
+          fi
+          exit "$status"
