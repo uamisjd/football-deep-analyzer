@@ -339,14 +339,16 @@ class SiteBuilder:
         # Calendario sperimentale: file con lo stesso hash, per evitare moduli in cache
         # disallineati fra loro dopo un deploy. Nessun dato fonte viene salvato qui.
         assets = Path(__file__).parent / "assets"
-        app = (assets / "sportscore-calendar.js").read_text(encoding="utf-8")
-        helpers = (assets / "sportscore-helpers.js").read_text(encoding="utf-8")
-        version = hashlib.sha256((app + "\0" + helpers).encode("utf-8")).hexdigest()[:10]
-        module = f"sportscore-calendar-{version}.js"
-        helper = f"sportscore-helpers-{version}.js"
-        (out.parent / module).write_text(app.replace("./sportscore-helpers.js", f"./{helper}"), encoding="utf-8")
-        (out.parent / helper).write_text(helpers, encoding="utf-8")
-        self.env.globals["calendar_module"] = module
+        names = ("sportscore-calendar", "sportscore-helpers", "sportscore-analysis",
+                 "sportscore-analysis-helpers")
+        contents = {name: (assets / f"{name}.js").read_text(encoding="utf-8") for name in names}
+        version = hashlib.sha256("\0".join(contents.values()).encode("utf-8")).hexdigest()[:10]
+        for name, content in contents.items():
+            for dependency in ("sportscore-helpers", "sportscore-analysis-helpers"):
+                content = content.replace(f"./{dependency}.js", f"./{dependency}-{version}.js")
+            (out.parent / f"{name}-{version}.js").write_text(content, encoding="utf-8")
+        self.env.globals["calendar_module"] = f"sportscore-calendar-{version}.js"
+        self.env.globals["analysis_module"] = f"sportscore-analysis-{version}.js"
         # Font auto-ospitati (docs/26 §8): se ``scripts/font_locali.py`` è stato eseguito i
         # woff2 vengono copiati accanto alla CSS e il template linka il CSS locale invece di
         # ``fonts.googleapis.com``. Se mancano non si inventa nulla: resta Google.
@@ -364,6 +366,7 @@ class SiteBuilder:
     # mappa pagina → voce di nav attiva (aria-current)
     NAV_SECTIONS: ClassVar[dict[str, str]] = {
         "index.html": "oggi", "prossime.html": "prossime", "calendario-sperimentale.html": "prossime",
+        "analisi-sperimentale.html": "prossime",
         "risultati.html": "risultati",
         "accuratezza.html": "accuratezza", "laboratorio.html": "accuratezza",
         "stagione.html": "stagione", "stato.html": "stato",
@@ -1430,6 +1433,9 @@ class SiteBuilder:
         self._render("calendario_sperimentale.html", "calendario-sperimentale.html",
                      page_title="Calendario sperimentale · CalcioMetro",
                      page_description="Calendario sperimentale da SportScore; orari indicativi e dati non verificati.")
+        self._render("analisi_sperimentale.html", "analisi-sperimentale.html", no_index=True,
+                     page_title="Analisi sperimentale · CalcioMetro",
+                     page_description="Confronto sperimentale, dati non verificati e orario indicativo.")
 
     def build(self) -> dict[str, int]:
         if self.out.exists():

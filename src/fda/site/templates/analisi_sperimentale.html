@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Analisi sperimentale — CalcioMetro{% endblock %}
+{% block content %}
+<div class="experimental-analysis">
+  <div class="page-heading"><div>
+    <span class="kicker">PRE-PARTITA · FONTE SPERIMENTALE</span>
+    <h1 id="analysis-title">Analisi essenziale</h1>
+    <p id="analysis-subtitle" class="mut page-subtitle">Lettura della partita…</p>
+  </div></div>
+  <div class="stale-notice"><b>Scheda sperimentale, non verificata indipendentemente.</b> Date, classifiche e forma sono riportate da SportScore e possono essere errate o non aggiornate. Non sostituisce la scheda originale e non aggiorna l'archivio o il modello.</div>
+  <p id="analysis-message" class="small mut" role="status" aria-live="polite"></p>
+  <div id="analysis-content"></div>
+  <div class="card">
+    <h2>Informazioni non disponibili qui</h2>
+    <p class="mut">Previsioni del modello, xG, assenti e formazioni non sono ancora verificati per questa scheda. Non sono riportati, anziché usare dati vecchi come se fossero aggiornati.</p>
+  </div>
+  <p><a href="{{ root }}calendario-sperimentale.html">← Torna al calendario sperimentale</a></p>
+  <div class="card small mut">
+    <p>Il browser legge i dati dalla fonte. La classifica non dichiara qui la data di aggiornamento o la stagione: la sola ora di lettura non prova che i dati siano freschi. Le medie sono calcolate sulle gare indicate dalla fonte. La sequenza di forma è riportata senza assumere l'ordine dei risultati.</p>
+    <p style="margin:0"><a href="https://sportscore.com/" rel="dofollow" title="Sports data by SportScore">Powered by SportScore</a></p>
+  </div>
+  <noscript><p class="stale-notice">Per leggere questa scheda occorre attivare JavaScript.</p></noscript>
+</div>
+<script type="module" src="{{ root }}assets/{{ analysis_module }}"></script>
+{% endblock %}

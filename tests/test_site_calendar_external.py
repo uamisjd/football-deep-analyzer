@@ -15,13 +15,22 @@ def test_calendar_is_integrated_without_mutating_store(tmp_path):
     assert "CalcioMetro" in html and "Calendari da verificare" in html
     assert "non aggiorna le schede" in html
     assert 'data-calendar-mode="results"' in html
-    assert "risultati possono essere mancanti o errati" in html
+    assert "dati possono essere mancanti o errati" in html
     assert 'href="https://sportscore.com/" rel="dofollow" title="Sports data by SportScore"' in html
     match = re.search(r'src="assets/(sportscore-calendar-[0-9a-f]{10}\.js)"', html)
     assert match
     module = (out / "assets" / match.group(1)).read_text(encoding="utf-8")
     helper = re.search(r"\./(sportscore-helpers-[0-9a-f]{10}\.js)", module)
     assert helper and (out / "assets" / helper.group(1)).exists()
+    analysis = (out / "analisi-sperimentale.html").read_text(encoding="utf-8")
+    assert 'name="robots" content="noindex' in analysis
+    assert 'href="https://sportscore.com/" rel="dofollow" title="Sports data by SportScore"' in analysis
+    assert "Previsioni del modello, xG, assenti e formazioni non sono ancora verificati" in analysis
+    analysis_js = re.search(r'src="assets/(sportscore-analysis-[0-9a-f]{10}\.js)"', analysis)
+    assert analysis_js
+    js = (out / "assets" / analysis_js.group(1)).read_text(encoding="utf-8")
+    for dep in re.findall(r"\./(sportscore-(?:analysis-)?helpers-[0-9a-f]{10}\.js)", js):
+        assert (out / "assets" / dep).is_file()
     assert store.read("fixtures").empty
     builder._render("index.html", "risultati.html", title="Risultati", subtitle="", days=[],
                     view_kind="results", summary=None, filters=[])

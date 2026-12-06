@@ -28,7 +28,7 @@ jobs:
         with:
           node-version: "22"
       - name: Test calendario sperimentale
-        run: node --test tests/calendario_preview.test.mjs
+        run: node --test tests/calendario_preview.test.mjs tests/analisi_sperimentale.test.mjs
 
   site:
     needs: test

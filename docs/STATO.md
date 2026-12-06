@@ -1,3 +1,9 @@
+## 2026-12-06 — Prima scheda pre-gara sperimentale
+
+Pagina essenziale nello stile originale, raggiungibile dalle gare future del calendario alternativo: valida identità/orario/stato fra calendario e dettaglio della stessa fonte, e confronta i dati disponibili di classifica e forma. Nessuna previsione, quota, xG, assente o formazione: fonte singola non verificata, stagione/freschezza della classifica non dichiarate, nessun aggiornamento all'archivio e nessun deploy. Suite locale 1.180 Python e 9 JS, Ruff e `pip check` passati; test browser sintetico e una prova reale ancora da verificare su GitHub. Dettagli e limiti in [docs/130](130_scheda_pregara_sperimentale_2026-12-06.md).
+
+---
+
 ## 2026-12-06 — Priorità analisi pre-gara
 
 L'utente chiede di concentrarsi sulle analisi delle partite e rimandare ciò che non serve. Obiettivo: scheda pre-gara delle sette leghe, grafica originale, dati essenziali e probabilità solo con storico adeguato; dettagli mancanti dichiarati. Non eliminare storico o controlli utili ai modelli. Prima prova isolata su poche gare, senza importazione; tre esempi con orari concordanti non dimostrano copertura o identità. FotMob resta bloccata e fonti alternative non ancora certificate. Vedi [docs/129](129_focus_analisi_pregara_2026-12-06.md).

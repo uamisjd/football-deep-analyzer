@@ -7,6 +7,18 @@ export const LEAGUES = [
 ];
 export const LIMIT = 100;
 
+// Budget e blocco condivisi tra calendario e scheda nella stessa scheda browser.
+let lastRequest = 0, blocked = false;
+function readSession(key) { try { return globalThis.sessionStorage?.getItem(key); } catch { return null; } }
+function writeSession(key, value) { try { globalThis.sessionStorage?.setItem(key, value); } catch { /* memoria locale */ } }
+export function sourceBlocked() { return blocked || readSession('fda-sportscore-blocked') === '1'; }
+export function blockSource() { blocked = true; writeSession('fda-sportscore-blocked', '1'); }
+export function requestWait(now = Date.now()) {
+  const saved = Number(readSession('fda-sportscore-last')) || 0;
+  return Math.max(0, Math.min(1000, 1000 - (now - Math.max(saved,lastRequest))));
+}
+export function noteRequest(now = Date.now()) { lastRequest = now; writeSession('fda-sportscore-last', String(now)); }
+
 export function italyDay(when) {
   const parts = new Intl.DateTimeFormat('en-US', {timeZone:'Europe/Rome', year:'numeric', month:'2-digit', day:'2-digit'}).formatToParts(when);
   const get = type => parts.find(part => part.type === type).value;

@@ -4,7 +4,7 @@ import http from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {resolve, relative, sep, extname} from 'node:path';
 import {chromium} from 'playwright';
-import {italyDay} from '../src/fda/site/assets/sportscore-helpers.js';
+import {addDays, italyDay} from '../src/fda/site/assets/sportscore-helpers.js';
 
 const root = resolve(process.env.FDA_SITE_DIR || 'site');
 const mime = {'.html':'text/html', '.css':'text/css', '.js':'text/javascript', '.woff2':'font/woff2'};
@@ -22,19 +22,33 @@ const browser = await chromium.launch({headless:true, args:['--no-sandbox']});
 try {
   const page = await browser.newPage({viewport:{width:375,height:812},colorScheme:'dark'});
   let calls=0;
-  const today=italyDay(new Date());
+  const today=italyDay(new Date()), tomorrow=addDays(today,1);
   const yesterday=new Date(`${today}T12:00:00Z`); yesterday.setUTCDate(yesterday.getUTCDate()-1);
   const past=yesterday.toISOString().slice(0,10);
   await page.route('https://sportscore.com/api/v1/fixtures/**', async route => {
     calls++;
     const url=new URL(route.request().url()), day=url.searchParams.get('date');
-    const matches=day===today ? [{competition_slug:url.searchParams.get('competition'),
+    const matches=day===tomorrow ? [{competition_slug:url.searchParams.get('competition'),
       home:'Squadra A',away:'Squadra B',time:`${day}T12:00:00Z`,status:'upcoming',
       url:'/football/match/example/abc/'}] : day===past ? [{competition_slug:url.searchParams.get('competition'),
       home:'Squadra C',away:'Squadra D',time:`${day}T12:00:00Z`,status:'finished',
       home_score:2,away_score:1,odds:{home:5},url:'/football/match/example/def/'}] : [];
     await route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},
       body:JSON.stringify({sport:'football',date:day,count:matches.length,matches})});
+  });
+  await page.route('https://sportscore.com/api/widget/match/**', async route => {
+    const url=new URL(route.request().url());
+    assert.equal(url.searchParams.get('id'),'abc');
+    await route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},
+      body:JSON.stringify({sport:'football',match:{id:'abc',competition_slug:'italian-serie-a',
+        home:'Squadra A',away:'Squadra B',home_slug:'squadra-a',away_slug:'squadra-b',
+        time:`${tomorrow}T12:00:00Z`,status:'upcoming',odds:{bookmaker:'98765'}}})});
+  });
+  await page.route('https://sportscore.com/api/widget/standings/**', async route => {
+    await route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},
+      body:JSON.stringify({sport:'football',competition_slug:'italian-serie-a',tables:[{rows:[
+        {team_slug:'squadra-a',pos:2,p:10,w:6,d:2,l:2,gf:20,ga:9,pts:20,form:'WWDWL'},
+        {team_slug:'squadra-b',pos:8,p:11,w:4,d:3,l:4,gf:15,ga:15,pts:15,form:'LDWWD'}]}]})});
   });
   const base=`http://127.0.0.1:${server.address().port}`;
   await page.goto(`${base}/index.html`);
@@ -59,8 +73,44 @@ try {
   await page.waitForFunction(() => document.querySelector('#message')?.textContent.includes('Letto alle'), null, {timeout:20000});
   assert.equal(await page.getByRole('button',{name:'Risultati recenti'}).getAttribute('aria-pressed'),'true');
   assert.match(await page.locator('.experimental-calendar .match').innerText(), /Squadra C/);
-  console.log('Calendario e risultati integrati: navigazione e browser mobile verificati con dati sintetici.');
+  await page.getByRole('button',{name:'Prossime gare'}).click();
+  await page.waitForFunction(() => document.querySelector('#message')?.textContent.includes('Letto alle'), null, {timeout:20000});
+  await page.getByRole('link',{name:'Analisi sperimentale Squadra A - Squadra B'}).click();
+  await page.waitForFunction(() => document.querySelector('#analysis-message')?.textContent.startsWith('Letto il'), null, {timeout:10000});
+  assert.match(await page.locator('#analysis-title').innerText(),/Squadra A – Squadra B/);
+  assert.match(await page.locator('#analysis-content').innerText(),/2,00/);
+  assert.match(await page.locator('#analysis-content').innerText(),/VVPVS/);
+  assert.doesNotMatch(await page.locator('body').innerText(),/98765/);
+  assert.match(await page.locator('body').innerText(),/Previsioni del modello, xG, assenti e formazioni non sono ancora verificati/);
+  assert.equal(await page.locator('a[rel="dofollow"][href="https://sportscore.com/"]').count(),1);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  console.log('Calendario, risultati e scheda essenziale: browser mobile verificato con dati sintetici.');
   await page.close();
+  const invalid = await browser.newPage();
+  let invalidCalls = 0;
+  await invalid.route('https://sportscore.com/api/widget/**', async route => {
+    invalidCalls++;
+    await route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},
+      body:JSON.stringify({sport:'football',match:{id:'wrong'}})});
+  });
+  const query=new URLSearchParams({id:'abc',league:'italian-serie-a',home:'Squadra A',away:'Squadra B',time:`${tomorrow}T12:00:00Z`});
+  await invalid.goto(`${base}/analisi-sperimentale.html?${query}`);
+  await invalid.waitForFunction(() => document.querySelector('#analysis-message')?.textContent.includes('non verificabile'), null, {timeout:10000});
+  assert.equal(invalidCalls,1);
+  assert.equal(await invalid.locator('#analysis-content table').count(),0);
+  await invalid.close();
+  const blocked = await browser.newPage();
+  let blockedCalls=0;
+  await blocked.route('https://sportscore.com/api/widget/**', async route => {
+    blockedCalls++;
+    await route.fulfill({status:429,headers:{'Access-Control-Allow-Origin':'*'},body:''});
+  });
+  await blocked.goto(`${base}/analisi-sperimentale.html?${query}`);
+  await blocked.waitForFunction(() => document.querySelector('#analysis-message')?.textContent.includes('fonte ha limitato'), null, {timeout:10000});
+  await blocked.reload();
+  await blocked.waitForFunction(() => document.querySelector('#analysis-message')?.textContent.includes('fonte ha limitato'), null, {timeout:10000});
+  assert.equal(blockedCalls,1);
+  await blocked.close();
 } finally {
   await browser.close();
   await new Promise(resolve => server.close(resolve));

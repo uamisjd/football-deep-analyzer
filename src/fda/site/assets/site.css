@@ -709,6 +709,7 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
 .experimental-calendar .teams span{display:block}
 .experimental-calendar .teams .away{margin-top:4px}
 .experimental-calendar .score{font-size:18px;font-weight:700;text-align:right}
+.experimental-calendar .analysis-link{grid-column:2 / -1;justify-self:start;font-size:12px;font-weight:600}
 .experimental-calendar .state{font-size:10px;color:var(--accent-strong);background:var(--accent-dim);border-radius:5px;padding:5px 7px;text-align:center;font-weight:700}
 .experimental-calendar .state.live{color:var(--lose);background:var(--surface2)}
 @media(max-width:600px){.experimental-calendar .match{grid-template-columns:64px minmax(0,1fr) auto;padding:12px}.experimental-calendar .state{grid-column:2 / 4;justify-self:start}}

@@ -1,9 +1,9 @@
-import {LEAGUES, LIMIT, addDays, italyDay, parseDay, requestDays} from './sportscore-helpers.js';
+import {LEAGUES, LIMIT, addDays, blockSource, italyDay, noteRequest, parseDay, requestDays, requestWait, sourceBlocked} from './sportscore-helpers.js';
 
 const byId = id => document.getElementById(id);
 const leagues = byId('leagues'), matches = byId('matches'), message = byId('message');
 let selected = 0, mode = location.hash === '#risultati' && byId('risultati') ? 'results' : 'upcoming';
-let controller, blocked = false, lastRequest = 0;
+let controller, blocked = sourceBlocked();
 const cache = new Map();
 
 function element(tag, cls, text) {
@@ -55,6 +55,15 @@ function render(rows) {
       if (row.status === 'finished' && !row.score) score.setAttribute('aria-label','Risultato non disponibile');
       const state = element('span',`state${row.status === 'live' ? ' live' : ''}`,statusLabel(row));
       card.append(time,names,score,state);
+      if (!blocked && matches.dataset.analysis === 'enabled' && row.status === 'upcoming' &&
+          Date.parse(row.kickoff) > Date.now() && /^[a-zA-Z0-9_-]{1,64}$/.test(row.id)) {
+        const params = new URLSearchParams({id:row.id, league:LEAGUES[selected][1],
+          home:row.home, away:row.away, time:row.kickoff});
+        const link = element('a','analysis-link','Analisi sperimentale →');
+        link.href = `analisi-sperimentale.html?${params}`;
+        link.setAttribute('aria-label',`Analisi sperimentale ${row.home} - ${row.away}`);
+        card.append(link);
+      }
       section.append(card);
     }
     matches.append(section);
@@ -82,6 +91,7 @@ async function load(force = false) {
   const first = view === 'results' ? addDays(today,-6) : today;
   const last = view === 'results' ? today : addDays(today,6);
   byId('range').textContent = `${formatDay(first)} – ${formatDay(last)} · ora italiana`;
+  blocked = blocked || sourceBlocked();
   if (blocked) { message.textContent = 'La fonte ha limitato o rifiutato le richieste. Nessun altro tentativo in questa sessione: riprova più tardi.'; return; }
   const saved = cache.get(cacheKey);
   if (!force && saved && saved.today === today && Date.now() - saved.at < 600000) {
@@ -95,8 +105,9 @@ async function load(force = false) {
     attempted++;
     message.textContent = `Lettura di ${name}: giorno ${i+1} di ${days.length}. Gli orari restano indicativi.`;
     try {
-      await delay(Math.max(0,1000 - (Date.now() - lastRequest)),signal);
-      lastRequest = Date.now();
+      await delay(requestWait(),signal);
+      if (sourceBlocked()) { blocked = true; throw Error('Fonte limitata'); }
+      noteRequest();
       const params = new URLSearchParams({sport:'football',date:day,competition:slug,limit:String(LIMIT)});
       const requestController = new AbortController();
       const cancel = () => requestController.abort();
@@ -104,7 +115,7 @@ async function load(force = false) {
       const timer = setTimeout(cancel, 15000);
       try {
         const response = await fetch(`https://sportscore.com/api/v1/fixtures/?${params}`, {signal:requestController.signal, headers:{Accept:'application/json'}});
-        if ([401,403,429].includes(response.status)) { blocked = true; throw Error('Fonte limitata o accesso rifiutato'); }
+        if ([401,403,429].includes(response.status)) { blockSource(); blocked = true; throw Error('Fonte limitata o accesso rifiutato'); }
         if (!response.ok) throw Error(`HTTP ${response.status}`);
         rows.push(...parseDay(await response.json(), day, slug, today, view));
       } finally {
