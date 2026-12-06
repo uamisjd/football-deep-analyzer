@@ -22,10 +22,13 @@ from fda.models.predict import predict_matches, xi_for_league
 from fda.store import Store
 from fda.teams import canonical
 from scripts.audit_sportscore import fetch, inspect_response
-from scripts.riconcilia_sportscore import score
+from scripts.riconcilia_sportscore import CANDIDATE_ALIASES, score
 
-SLUG = "italian-serie-a"
 KEY = "ITA1"
+SLUGS = {"ITA1": "italian-serie-a", "ENG1": "english-premier-league", "ESP1": "spanish-la-liga",
+         "GER1": "bundesliga", "FRA1": "french-ligue-1", "NED1": "netherlands-eredivisie",
+         "POR1": "portuguese-primeria-liga"}
+SLUG = SLUGS[KEY]
 MAX_DAYS = 14
 
 
@@ -74,10 +77,13 @@ def key(name: Any) -> str:
     return canonical(name).casefold()
 
 
-def prepare_archive(fixtures: pd.DataFrame, hist: pd.DataFrame, asof: datetime) -> tuple[pd.DataFrame, pd.DataFrame, dict, dict]:
+def prepare_archive(fixtures: pd.DataFrame, hist: pd.DataFrame, asof: datetime,
+                    league_key: str = KEY) -> tuple[pd.DataFrame, pd.DataFrame, dict, dict]:
     """Rifiuta ambiguità prima di interrogare qualunque fonte esterna."""
     now = aware(asof)
-    lg = league(KEY)
+    if league_key not in SLUGS:
+        raise Unsafe("lega_non_supportata")
+    lg = league(league_key)
     fcols = {"league_id", "season", "match_id", "home_id", "away_id", "home_name", "away_name",
              "utc_kickoff", "status", "home_goals", "away_goals"}
     hcols = {"league_key", "season", "date", "home", "away", "home_goals", "away_goals"}
@@ -86,7 +92,7 @@ def prepare_archive(fixtures: pd.DataFrame, hist: pd.DataFrame, asof: datetime) 
     fx = fixtures[(fixtures.league_id == lg.fotmob_id) & (fixtures.season == season())].copy()
     yr = int(season().split('/')[0])
     prior_seasons = [f"{year}/{year + 1}" for year in range(yr - 3, yr)]
-    history = hist[(hist.league_key == KEY) & hist.season.isin([*prior_seasons, season()])][list(hcols)].copy()
+    history = hist[(hist.league_key == league_key) & hist.season.isin([*prior_seasons, season()])][list(hcols)].copy()
     if fx.empty or history.empty or fx.match_id.isna().any() or fx.match_id.duplicated().any():
         raise Unsafe("archivio_mancante_o_duplicato")
     teams: dict[str, set[int]] = defaultdict(set)
@@ -105,7 +111,7 @@ def prepare_archive(fixtures: pd.DataFrame, hist: pd.DataFrame, asof: datetime) 
     if (any(len(v) != 1 for v in teams.values()) or len(set(ids)) != len(ids)
             or any(len(v) != 1 for v in pairs.values())):
         raise Unsafe("squadra_o_coppia_ambigua")
-    # Serie A, stagione regolare: girone doppio. Non certifica che i dati siano corretti.
+    # Campionato regolare a girone doppio. Non certifica che i dati siano corretti.
     if len(teams) != lg.teams or len(pairs) != lg.teams * (lg.teams - 1):
         raise Unsafe("calendario_stagione_incompleto")
     history["date"] = [aware(v) for v in history.date]
@@ -161,26 +167,37 @@ def plan(fx: pd.DataFrame, hist: pd.DataFrame, asof: datetime) -> tuple[list[dat
     old_scheduled = fx[(fx.status == "scheduled") & (pd.to_datetime(fx.utc_kickoff, utc=True) < now)]
     if not old_scheduled.empty:
         start = min(start, min(aware(d).date() for d in old_scheduled.utc_kickoff) - timedelta(days=1))
-    end = aware(target.utc_kickoff).date()
-    days = (end - start).days + 1
-    if not 1 <= days <= MAX_DAYS:
+    # Leggi ogni giorno trascorso più il giorno del target, senza interrogare
+    # giorni futuri intermedi che non servono all'addestramento.
+    past_days = (now.date() - start).days + 1
+    if not 1 <= past_days <= MAX_DAYS:
         raise Unsafe("finestra_troppo_lunga")
-    return [start + timedelta(days=n) for n in range(days)], target
+    days = {start + timedelta(days=n) for n in range(past_days)}
+    days.add(aware(target.utc_kickoff).date())
+    if len(days) > MAX_DAYS:
+        raise Unsafe("finestra_troppo_lunga")
+    return sorted(days), target
 
 
 def reconcile(fx: pd.DataFrame, hist: pd.DataFrame, pairs: dict, payloads: dict[date, Any],
-              target: Any, asof: datetime) -> tuple[pd.DataFrame, Counter]:
+              target: Any, asof: datetime, league_key: str = KEY) -> tuple[pd.DataFrame, Counter]:
     """Osservazioni candidate per il solo esperimento, non risultati certificati."""
     now = aware(asof)
+    if league_key not in SLUGS:
+        raise Unsafe("lega_non_supportata")
+    slug = SLUGS[league_key]
+    aliases = CANDIDATE_ALIASES.get(league(league_key).fotmob_id, {})
     days = sorted(payloads)
-    if not days or len(days) > MAX_DAYS or days != [days[0] + timedelta(days=i) for i in range(len(days))]:
+    if not days or len(days) > MAX_DAYS:
         raise Unsafe("giorni_mancanti")
     expected_days, expected_target = plan(fx, hist, asof)
-    if days != expected_days or integer(target.match_id) != integer(expected_target.match_id):
+    if days != expected_days:
+        raise Unsafe("giorni_mancanti")
+    if integer(target.match_id) != integer(expected_target.match_id):
         raise Unsafe("finestra_o_target_diversi")
     wanted = {
         integer(r.match_id) for r in fx.itertuples(index=False)
-        if days[0] <= aware(r.utc_kickoff).date() <= days[-1] and
+        if aware(r.utc_kickoff).date() in payloads and
         (aware(r.utc_kickoff) < now or integer(r.match_id) == integer(target.match_id))
     }
     seen_provider: set[str] = set()
@@ -191,7 +208,7 @@ def reconcile(fx: pd.DataFrame, hist: pd.DataFrame, pairs: dict, payloads: dict[
     for day in days:
         payload = payloads[day]
         try:
-            checks, provider_ids = inspect_response(payload, day, SLUG)
+            checks, provider_ids = inspect_response(payload, day, slug)
         except (ValueError, TypeError, KeyError) as exc:
             raise Unsafe("risposta_non_valida") from exc
         invalid = ("limit_reached", "invalid_rows", "wrong_competition", "invalid_teams",
@@ -202,7 +219,9 @@ def reconcile(fx: pd.DataFrame, hist: pd.DataFrame, pairs: dict, payloads: dict[
             if pid in seen_provider:
                 raise Unsafe("id_fonte_duplicato")
             seen_provider.add(pid)
-            possibilities = pairs.get((key(item["home"]), key(item["away"])), [])
+            def source_key(name: str) -> str:
+                return key(aliases.get(name.strip().casefold(), name))
+            possibilities = pairs.get((source_key(item["home"]), source_key(item["away"])), [])
             if len(possibilities) != 1:
                 raise Unsafe("coppia_fonte_non_riconosciuta")
             old = possibilities[0]
@@ -225,7 +244,7 @@ def reconcile(fx: pd.DataFrame, hist: pd.DataFrame, pairs: dict, payloads: dict[
                         raise Unsafe("risultato_in_conflitto")
                     counts["finali_concordanti"] += 1
                 else:
-                    new_rows.append({"league_key": KEY, "season": season(), "date": kick,
+                    new_rows.append({"league_key": league_key, "season": season(), "date": kick,
                                      "home": canonical(old.home_name), "away": canonical(old.away_name),
                                      "home_goals": h, "away_goals": a})
                     counts["finali_candidati"] += 1
@@ -254,21 +273,24 @@ def reconcile(fx: pd.DataFrame, hist: pd.DataFrame, pairs: dict, payloads: dict[
     return updated, counts
 
 
-def run(asof: datetime | None = None) -> dict[str, Any]:
+def run(asof: datetime | None = None, league_key: str = KEY, source_fetch: Any = None) -> dict[str, Any]:
     now = asof or datetime.now(UTC)
     store = Store()
-    report: dict[str, Any] = {"stato": "bloccato", "lega": KEY,
+    report: dict[str, Any] = {"stato": "bloccato", "lega": league_key,
                               "nota": "solo esperimento, non una previsione pubblicabile"}
     try:
-        fx, hist, _teams, pairs = prepare_archive(store.read("fixtures"), store.read("history"), now)
+        fx, hist, _teams, pairs = prepare_archive(store.read("fixtures"), store.read("history"), now, league_key)
         days, target = plan(fx, hist, now)
         report["giorni_richiesti"] = len(days)
         payloads = {}
         for n, day in enumerate(days):
-            if n:
+            if n and source_fetch is None:
                 time.sleep(1.0)
-            payloads[day] = fetch(day, SLUG)
-        updated, counts = reconcile(fx, hist, pairs, payloads, target, now)
+            try:
+                payloads[day] = (source_fetch or fetch)(day, SLUGS[league_key])
+            except ValueError as exc:  # JSON malformato o risposta troppo grande
+                raise Unsafe("fonte_risposta_non_valida") from exc
+        updated, counts = reconcile(fx, hist, pairs, payloads, target, now, league_key)
         # Scarta i payload prima del fit e non scrive né pubblica nulla.
         del payloads
         report.update(counts)
@@ -276,7 +298,7 @@ def run(asof: datetime | None = None) -> dict[str, Any]:
         report["storico_provvisorio"] = len(updated)
         if counts["finali_candidati"] == 0:
             raise Unsafe("nessun_nuovo_finale_candidato")
-        match = pd.DataFrame([{"match_id": integer(target.match_id), "league_key": KEY,
+        match = pd.DataFrame([{"match_id": integer(target.match_id), "league_key": league_key,
                                "utc_kickoff": aware(target.utc_kickoff),
                                "home": canonical(target.home_name), "away": canonical(target.away_name)}])
         cal = from_store(store)
@@ -284,7 +306,7 @@ def run(asof: datetime | None = None) -> dict[str, Any]:
             raise Unsafe("calibrazione_non_verificabile")
         results = []
         for history in (hist, updated):
-            pred, _, _ = predict_matches(history, match, xi=xi_for_league(KEY), calibration=cal)
+            pred, _, _ = predict_matches(history, match, xi=xi_for_league(league_key), calibration=cal)
             if len(pred) != 1:
                 raise Unsafe("modello_non_riuscito")
             probabilities = [float(pred.iloc[0][name]) for name in ("p_home", "p_draw", "p_away")]

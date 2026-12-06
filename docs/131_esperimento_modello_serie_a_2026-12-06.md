@@ -1,0 +1,29 @@
+# Prova isolata del modello pre-gara — 6 dicembre 2026
+
+## Cosa è stato fatto
+
+Come concordato, priorità alle analisi. `scripts/prova_modello_serie_a.py` esegue una prova **in memoria**, inizialmente per Serie A e ora parametrizzabile sulle sette leghe, senza modificare fixture, storico, modelli, previsioni o sito. `scripts/prova_modello_campionati.py` coordina le leghe senza cambiare variabili globali. Non stampa partite, risultati, probabilità, quote o risposte grezze. Non è un sistema di raccolta né un'autorizzazione a pubblicare stime.
+
+L'esperimento verifica che l'archivio abbia 20 squadre con un'unica identità per nome canonico, 380 coppie ordinate e nessun ID o coppia duplicati; confronta integralmente storico corrente e finali archiviati, richiede tre stagioni precedenti strutturalmente complete, date coerenti e passate. Per le date recenti verifica buste non troncate, competizione, nomi, ID, orari e stato delle partite osservate, conflitti nei finali, gare archiviate non ritrovate e gioco non concluso oltre la soglia. Una gara in corso non entra nell'addestramento; se riguarda una squadra dell'incontro scelto la prova si ferma. Anche un cambio di orario, identità ambigua, stagione incompleta o HTTP bloccato arresta la prova. Questi controlli sono condizioni necessarie, **non** una certificazione di completezza o correttezza delle fonti: il collegamento si basa su nomi canonici e orario, non su un'identità indipendentemente certificata.
+
+Le chiamate alla fonte sono limitate a 14 date UTC per lega, distanziate di almeno un secondo anche fra leghe, senza retry automatici. Si interrogano tutti i giorni trascorsi della finestra e il giorno della prima gara futura, saltando i giorni futuri intermedi. La sonda complessiva si ferma in caso di errore HTTP, fonte irraggiungibile o risposta non valida; un conflitto di dati di una lega blocca il suo modello. La prima gara archiviata prevista almeno sei ore dopo l'istante del test viene cercata nella stessa fonte; i finali nuovi candidati vengono uniti allo storico solo in memoria. Si riaddestra lo stesso modello una volta con il vecchio storico e una volta con l'aggiunta provvisoria; si controllano finitezza, intervalli e somma delle probabilità. I risultati del modello sono scartati: nel log compaiono solo conteggi e la variazione massima in punti percentuali, non la previsione.
+
+## Risultato della prova reale
+
+Nel [run 47676462072](https://github.com/uamisjd/football-deep-analyzer/actions/runs/47676462072), il 6/12, sono state lette 9 date UTC: 6 finali concordanti con l'archivio e 6 finali nuovi **candidati**, più una gara con stato ancora da verificare esclusa dall'addestramento. Due fit sono riusciti: lo storico è passato temporaneamente da 1.270 a 1.276 righe e la massima differenza fra le tre probabilità del singolo incontro è stata 0,31 punti percentuali. La cifra è soltanto sensibilità di una prova, non precisione, qualità del modello o garanzia per altre gare. Non sono stati salvati dati nuovi.
+
+## Controllo manuale indipendente
+
+Una successiva lettura manuale delle risposte del 4–6 dicembre ha mostrato sei finali recenti, coerenti con i resoconti di [Lega Serie A](https://www.legaseriea.it/serie-a/news/bologna-roma-2026-2027-1-0-cronaca-risultato-gol), [Reuters](https://www.reuters.com/sports/soccer/inter-pull-off-incredible-comeback-4-4-draw-frosinone-2026-12-05/) e [Sky TG24](https://tg24.sky.it/sport/2026/12/06/serie-a-partite-oggi-risultati-gol-highlights-video). È un confronto manuale limitato nel tempo, non una seconda fonte automatica né la prova di tutti i match e le leghe. Il run salva solo conteggi, non la lista dei payload: non si può ricostruire a posteriori esattamente ogni osservazione usata. Non sono state salvate risposte SportScore o pagine dei giornali.
+
+## Controllo storico cronologico
+
+`scripts/valuta_modello_serie_a.py` usa solo lo storico locale e il backtest a finestre di 14 giorni; il fit di ogni finestra usa le partite precedenti, senza calibrazione applicata retroattivamente. Sul campione corrente archiviato al 30/11 ha valutato 130 gare su 130: RPS del modello grezzo 0,1855 contro 0,2405 per un riferimento fisso (minore è meglio), log-loss 0,8934. Sono misure del solo campione storico, **non** tassi di vincita o garanzie. I parametri possono essere stati scelti usando lo stesso archivio e la previsione finale normalmente è calibrata: non è una validazione prospettica indipendente della versione pubblicata. Il codice controlla esiti, finestre temporali, corrispondenze e probabilità, e riporta solo aggregati.
+
+## Estensione diagnostica alle sette leghe
+
+Il calendario e le tre stagioni precedenti superano i controlli strutturali locali per tutte le leghe; la numerosità nominale non dimostra che i dati siano corretti. Il piano precedente includeva inutilmente tutti i giorni futuri intermedi e bloccava la prova per Premier League ed Eredivisie: è stato corretto e coperto da test su giorni omessi, limite massimo e controllo delle date passate. La sonda estesa resta sperimentale: ogni lega ha un proprio esito, l'esecuzione completa non significa che tutti i fit siano riusciti, e gli alias per nome sono candidati, non identità certificate. Suite locale dopo le modifiche: 1.216 test Python e 9 JavaScript, Ruff e `pip check` riusciti. L'esito della sonda reale estesa va valutato separatamente.
+
+## Rimane da fare
+
+Nessuna previsione aggiornata è pubblicata nella scheda. Prima servono un flusso ripetibile e utilizzabile per dati, diritti e disponibilità; un'identificazione più affidabile delle squadre; un controllo indipendente sostenibile; copertura e test delle altre sei leghe; gestione di rinvii, ore di gioco, blocchi e dati mancanti; valutazione prospettica della versione calibrata. La singola prova riuscita non dimostra nessuno di questi punti. Restano zero costi, nessuna registrazione e nessuna quota bookmaker. Nessun deploy, merge o modifica al sito pubblico.

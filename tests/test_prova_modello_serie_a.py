@@ -175,3 +175,59 @@ def test_premature_finished_rejected():
     p[date(2026,12,7)]["matches"][0].update(status="finished",home_score="2",away_score="1")
     with pytest.raises(m.Unsafe, match="finale_non_verificabile"):
         m.reconcile(f,h,pairs,p,target,NOW)
+
+
+def test_plan_skips_intermediate_future_days_but_requires_all_past_days():
+    _, _, f, h, _, pairs, _, _, _ = ready()
+    f.loc[f.match_id == 4, "utc_kickoff"] = "2026-12-15T17:00:00Z"
+    f, h, _, pairs = m.prepare_archive(f, h, NOW)
+    days, target = m.plan(f, h, NOW)
+    assert days == [date(2026, 11, 29), date(2026, 11, 30), date(2026, 12, 1),
+                    date(2026, 12, 2), date(2026, 12, 3), date(2026, 12, 4),
+                    date(2026, 12, 5), date(2026, 12, 6), date(2026, 12, 15)]
+    source = payloads(f, days)
+    updated, counts = m.reconcile(f, h, pairs, source, target, NOW)
+    assert counts["finali_candidati"] == 1 and len(updated) == len(h) + 1
+    source.pop(date(2026, 12, 3))
+    with pytest.raises(m.Unsafe, match="giorni_mancanti"):
+        m.reconcile(f, h, pairs, source, target, NOW)
+
+
+def test_plan_maximum_includes_target_day():
+    _, _, f, h, _, _, _, _, _ = ready()
+    later = datetime(2026, 12, 11, 12, tzinfo=UTC)
+    days, _ = m.plan(f, h, later)
+    assert len(days) == m.MAX_DAYS
+    with pytest.raises(m.Unsafe, match="finestra_troppo_lunga"):
+        m.plan(f, h, datetime(2026, 12, 12, 12, tzinfo=UTC))
+
+
+def test_other_league_uses_own_slug_aliases_and_history(monkeypatch):
+    fixtures, history = data()
+    history["league_key"] = "FRA1"
+    monkeypatch.setattr(m, "CANDIDATE_ALIASES", {55: {"alpha fc": "Alpha"}})
+    f, h, _, pairs = m.prepare_archive(fixtures, history, NOW, "FRA1")
+    days, target = m.plan(f, h, NOW)
+    p = payloads(f, days)
+    for envelope in p.values():
+        for item in envelope["matches"]:
+            item["competition_slug"] = m.SLUGS["FRA1"]
+            if item["home"] == "Alpha":
+                item["home"] = "Alpha FC"
+            if item["away"] == "Alpha":
+                item["away"] = "Alpha FC"
+    updated, counts = m.reconcile(f, h, pairs, p, target, NOW, "FRA1")
+    assert counts["finali_candidati"] == 1
+    assert set(updated.league_key) == {"FRA1"}
+    with pytest.raises(m.Unsafe, match="risposta_non_valida"):
+        m.reconcile(f, h, pairs, p, target, NOW, "ITA1")
+
+
+def test_unsupported_league_fails_before_fetch(monkeypatch):
+    fixtures, history = data()
+    class ReadOnly:
+        def read(self, name): return {"fixtures": fixtures, "history": history}[name]
+        def close(self): pass
+    monkeypatch.setattr(m, "Store", ReadOnly)
+    report = m.run(NOW, "UNKNOWN", lambda *_: pytest.fail("network forbidden"))
+    assert report["stato"] == "bloccato" and report["motivo"] == "lega_non_supportata"

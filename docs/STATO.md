@@ -1,6 +1,12 @@
+## 2026-12-06 — Esperimento modello Serie A
+
+Prova isolata in CI `47676462072`: nove date, sei finali archivio concordanti e sei nuovi candidati, due fit riusciti (1.270 → 1.276 righe solo in memoria; variazione massima 0,31 punti percentuali su un incontro). Una verifica manuale separata di sei risultati recenti concorda con Lega Serie A, Reuters e Sky, ma non prova completezza o ripetibilità. Backtest cronologico locale del modello **grezzo** su 130 gare archiviate: RPS 0,1855 vs riferimento fisso 0,2405; non è una validazione prospettica indipendente della versione calibrata. Nessuna previsione pubblicata, nessun Parquet mutato, nessun deploy. Limiti e prossimi passi in [docs/131](131_esperimento_modello_serie_a_2026-12-06.md).
+
+---
+
 ## 2026-12-06 — Prima scheda pre-gara sperimentale
 
-Pagina essenziale nello stile originale, raggiungibile dalle gare future del calendario alternativo: valida identità/orario/stato fra calendario e dettaglio della stessa fonte, e confronta i dati disponibili di classifica e forma. Nessuna previsione, quota, xG, assente o formazione: fonte singola non verificata, stagione/freschezza della classifica non dichiarate, nessun aggiornamento all'archivio e nessun deploy. Suite locale 1.181 Python e 9 JS, Ruff e `pip check` passati; browser sintetico in `47669974085` e una scheda reale in `47669974110` riusciti, senza prova di correttezza o copertura generale. CI completa ancora in corso. Dettagli e limiti in [docs/130](130_scheda_pregara_sperimentale_2026-12-06.md).
+Pagina essenziale nello stile originale, raggiungibile dalle gare future del calendario alternativo: valida identità/orario/stato fra calendario e dettaglio della stessa fonte, e confronta i dati disponibili di classifica e forma. Nessuna previsione, quota, xG, assente o formazione: fonte singola non verificata, stagione/freschezza della classifica non dichiarate, nessun aggiornamento all'archivio e nessun deploy. Suite locale 1.181 Python e 9 JS, Ruff e `pip check` passati; CI `47669974085` completa e una scheda reale in `47669974110` riuscite, senza prova di correttezza o copertura generale. Dettagli e limiti in [docs/130](130_scheda_pregara_sperimentale_2026-12-06.md).
 
 ---
 

@@ -1,12 +1,14 @@
 # Diagnosi isolata: nessun commit di dati, deploy o output delle previsioni.
-name: Esperimento modello Serie A
+name: Esperimento modello sette campionati
 on:
   workflow_dispatch:
   push:
     branches: ["arena/8babefcf-football-deep-analyzer"]
     paths:
       - "scripts/prova_modello_serie_a.py"
+      - "scripts/prova_modello_campionati.py"
       - "tests/test_prova_modello_serie_a.py"
+      - "tests/test_prova_modello_campionati.py"
       - ".github/workflows/prova-modello-serie-a.yml"
 permissions:
   contents: read
@@ -25,12 +27,12 @@ jobs:
             requirements-ci.txt
       - run: pip install -q -c requirements-ci.txt -e ".[dev]"
       - name: Verifica comportamenti di arresto con dati sintetici
-        run: python -m pytest -q tests/test_prova_modello_serie_a.py
+        run: python -m pytest -q tests/test_prova_modello_serie_a.py tests/test_prova_modello_campionati.py
       - name: Confronto e modello solo in memoria
         shell: bash
         run: |
           set +e
-          python -m scripts.prova_modello_serie_a > "$RUNNER_TEMP/diagnostica.json"
+          python -m scripts.prova_modello_campionati > "$RUNNER_TEMP/diagnostica.json"
           status=$?
           set -e
           if [ -s "$RUNNER_TEMP/diagnostica.json" ]; then
@@ -38,7 +40,9 @@ jobs:
           import json, os
           from pathlib import Path
           report = json.loads((Path(os.environ['RUNNER_TEMP']) / 'diagnostica.json').read_text())
-          print('::notice::Esperimento Serie A: ' + '; '.join(f'{k}={v}' for k, v in report.items()))
+          print(f"::notice::Sonda: {report['stato']}; leghe={report['leghe_esaminate']}; richieste={report['richieste']}; nessuna previsione pubblicata")
+          for entry in report['leghe']:
+              print('::notice::' + '; '.join(f'{k}={v}' for k, v in entry.items()))
           PY
           fi
           exit "$status"
