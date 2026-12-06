@@ -1,6 +1,6 @@
 ## 2026-12-06 — Risultati recenti sperimentali (branch)
 
-Aggiunta una vista separata dei risultati dichiarati finiti da SportScore nei sette giorni italiani recenti, con collegamento dalla pagina Risultati originale. Fonte singola, punteggi non verificati e potenzialmente incompleti; niente quote, salvataggi o aggiornamenti a storico, schede e modelli. Indici e nuova pagina aggiornati nell'anteprima; schede storiche invariate. Suite locale 1.180 Python e 6 JS passati, Ruff e `pip check` puliti; CI della modifica da verificare. I dati delle schede restano vecchi e non c'è deploy. OpenLigaDB non ha dimostrato copertura affidabile nelle leghe campionate: vedi [docs/128](128_risultati_sperimentali_2026-12-06.md).
+Aggiunta una vista separata dei risultati dichiarati finiti da SportScore nei sette giorni italiani recenti, con collegamento dalla pagina Risultati originale. Fonte singola, punteggi non verificati e potenzialmente incompleti; niente quote, salvataggi o aggiornamenti a storico, schede e modelli. Indici e nuova pagina aggiornati nell'anteprima; una scheda rigenerata per allinearne lo stato all'istante degli indici, senza nuovi dati. Suite locale 1.180 Python e 6 JS passati, Ruff e `pip check` puliti; in CI `47652183207` test e browser sintetico passati, site in corso. I dati delle schede restano vecchi e non c'è deploy. OpenLigaDB non ha dimostrato copertura affidabile nelle leghe campionate: vedi [docs/128](128_risultati_sperimentali_2026-12-06.md).
 
 ---
 
