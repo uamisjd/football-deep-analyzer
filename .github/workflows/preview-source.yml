@@ -38,7 +38,6 @@ jobs:
       - name: Browser reale, sola lettura
         run: node scripts/preview_live_browser.mjs
   scheda-reale:
-    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
