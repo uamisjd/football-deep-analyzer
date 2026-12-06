@@ -33,6 +33,21 @@ def test_candidate_result_does_not_modify_input():
     pd.testing.assert_frame_equal(original, df)
 
 
+@pytest.mark.parametrize("league_id,stored_name,provider_name", [
+    (53, "Strasbourg", "RC Strasbourg Alsace"),
+    (53, "Le Havre", "Havre Athletic Club"),
+    (53, "Brest", "Stade Brestois 29"),
+    (54, "Elversberg", "SV 07 Elversberg"),
+    (57, "Excelsior", "Excelsior SBV"),
+])
+def test_prototype_specific_aliases(league_id, stored_name, provider_name):
+    df = stored().assign(league_id=league_id, home_name=stored_name)
+    p = payload()
+    p["matches"][0]["home"] = provider_name
+    counts = rec.Reconciler(df, league_id, "2026/2027").inspect(p, DAY, SLUG)
+    assert counts["coppia_candidata"] == 1
+
+
 def test_date_shift_and_existing_result_conflict():
     df = stored()
     df.loc[0, ["status", "home_goals", "away_goals", "utc_kickoff"]] = [

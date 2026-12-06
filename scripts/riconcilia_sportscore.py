@@ -19,6 +19,15 @@ from fda.config import leagues, season
 from fda.teams import canonical, soft_key
 from scripts.audit_sportscore import LEAGUES, fetch, inspect_response
 
+# Alias locali al prototipo: non cambiano il mapping dei modelli di produzione.
+# I nomi sono stati confrontati con l'archivio per le stesse leghe.
+CANDIDATE_ALIASES = {
+    53: {"rc strasbourg alsace": "Strasbourg", "havre athletic club": "Le Havre",
+         "stade brestois 29": "Brest"},
+    54: {"sv 07 elversberg": "SV Elversberg"},
+    57: {"excelsior sbv": "Excelsior"},
+}
+
 
 class Reconciler:
     def __init__(self, stored: pd.DataFrame, league_id: int, current_season: str):
@@ -29,6 +38,7 @@ class Reconciler:
         relevant = stored[(stored.league_id == league_id) & (stored.season == current_season)]
         if relevant.empty or relevant.match_id.isna().any() or relevant.match_id.duplicated().any():
             raise ValueError("archivio assente o ID duplicati")
+        self.league_id = league_id
         self.pairs = defaultdict(list)
         for row in relevant.itertuples(index=False):
             if not all(isinstance(x, str) and x.strip() for x in (row.home_name, row.away_name)):
@@ -37,9 +47,11 @@ class Reconciler:
         self.provider_ids = set()
         self.archive_ids = set()
 
-    @staticmethod
-    def key(home: str, away: str) -> tuple[str, str]:
-        return soft_key(canonical(home)), soft_key(canonical(away))
+    def key(self, home: str, away: str) -> tuple[str, str]:
+        aliases = CANDIDATE_ALIASES.get(self.league_id, {})
+        def normalize(name: str) -> str:
+            return soft_key(canonical(aliases.get(name.strip().casefold(), name)))
+        return normalize(home), normalize(away)
 
     def inspect(self, payload: object, day: date, slug: str) -> Counter:
         counts, provider_ids = inspect_response(payload, day, slug)
