@@ -17,6 +17,13 @@
   {% endif %}
 </div>
 
+{% if view_kind in ['today', 'upcoming'] %}
+<div class="card small" style="margin:0 0 16px">
+  <strong>Calendario alternativo sperimentale</strong> · <a href="{{ root }}calendario-sperimentale.html">Consulta le prossime gare da SportScore →</a>
+  <span class="mut">· Orari indicativi; non aggiorna le schede o le previsioni sottostanti.</span>
+</div>
+{% endif %}
+
 {% if view_kind == 'today' and summary %}
 <div class="today-status-strip" aria-label="Stato delle partite">
   <span><i class="status-dot status-dot-live" aria-hidden="true"></i><b>{{ summary.live }}</b> in corso</span>

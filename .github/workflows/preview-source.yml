@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: ["arena/8babefcf-football-deep-analyzer"]
-    paths: ["preview/calendario/**", "scripts/preview_live_browser.mjs", ".github/workflows/preview-source.yml"]
+    paths: ["preview/calendario/**", "src/fda/site/assets/sportscore-*.js", "scripts/preview_live_browser.mjs", ".github/workflows/preview-source.yml"]
 permissions:
   contents: read
 jobs:

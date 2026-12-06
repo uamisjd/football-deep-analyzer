@@ -1,3 +1,9 @@
+## 2026-12-06 — Ripresa del sito originale (anteprima, branch)
+
+L'utente vuole la grafica e i dettagli originali: il sito originario è stato riaperto in anteprima. Aggiunta, senza rimpiazzare le schede, una pagina di calendario sperimentale nello stesso stile, raggiungibile da Oggi e Prossime e con attribuzione SportScore. La lettura è nel browser e non aggiorna previsioni, schede o parquet. **Sito pubblicato e raccolta non ancora ripristinati**; dati dell'anteprima storici con avviso. Suite locale 1.180 test Python, 5 test JavaScript, Ruff e `pip check` verdi. Build completa separata e test browser integrato in corso; vedere [docs/127](127_calendario_nel_sito_originale_2026-12-06.md).
+
+---
+
 ## 2026-12-06 — Calendario sperimentale e confronto reale (branch)
 
 Creata un'anteprima autonoma del calendario `preview/calendario`, che legge SportScore direttamente dal browser, mostra attribuzione e avverte che orari e copertura non sono confermati. Non mostra previsioni o quote, non modifica dati e non sostituisce il sito pubblicato. Nel confronto GitHub `47644821610`: 98/98 risposte, 126 coppie candidate su 143 osservazioni, 17 non associate, 44 risultati nuovi candidati e 3 orari diversi dall'archivio. Non sono dati verificati o pronti per l'importazione. Vedi [docs/126](126_prova_aggancio_sportscore_2026-12-06.md). Suite Python prima degli ultimi cinque test alias: 1.172 passati; test mirati alias e unità JavaScript passati. Il browser con dati sintetici è passato in `47645121428`. Il test di accesso reale `47645447084` è fallito nel passo browser (causa non rilevata); il successivo `47645536651` è riuscito con 9 risposte HTTP 200 e CORS wildcard: non dimostra affidabilità continuativa o copertura. Nessun deploy, FotMob e sito principale ancora non ripristinati.

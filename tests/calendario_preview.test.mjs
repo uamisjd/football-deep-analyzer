@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {italyDay, addDays, requestDays, parseDay} from '../preview/calendario/helpers.js';
+import {italyDay, addDays, requestDays, parseDay} from '../src/fda/site/assets/sportscore-helpers.js';
 
 const day = '2026-12-05', slug = 'italian-serie-a';
 function payload() {

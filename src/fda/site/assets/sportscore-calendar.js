@@ -1,4 +1,4 @@
-import {LEAGUES, LIMIT, addDays, italyDay, parseDay, requestDays} from './helpers.js';
+import {LEAGUES, LIMIT, addDays, italyDay, parseDay, requestDays} from './sportscore-helpers.js';
 
 const byId = id => document.getElementById(id);
 const leagues = byId('leagues'), matches = byId('matches'), message = byId('message');

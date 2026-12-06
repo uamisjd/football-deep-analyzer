@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
-import {italyDay} from '../preview/calendario/helpers.js';
+import {italyDay} from '../src/fda/site/assets/sportscore-helpers.js';
 
 const files = new Map([
   ['/', ['preview/calendario/index.html','text/html']],
-  ['/app.js', ['preview/calendario/app.js','text/javascript']],
-  ['/helpers.js', ['preview/calendario/helpers.js','text/javascript']],
+  ['/src/fda/site/assets/sportscore-calendar.js', ['src/fda/site/assets/sportscore-calendar.js','text/javascript']],
+  ['/src/fda/site/assets/sportscore-helpers.js', ['src/fda/site/assets/sportscore-helpers.js','text/javascript']],
   ['/style.css', ['preview/calendario/style.css','text/css']],
 ]);
 const server = http.createServer(async (req,res) => {
