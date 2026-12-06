@@ -28,4 +28,4 @@ Il movimento Fulham più recente nel Parquet è del 6 settembre alle 10:04:27 UT
 
 ## Stato
 
-Modifiche sul branch, senza merge o deploy. Non sono state aggiunte nuove fonti alla raccolta, né ripristinata la raccolta FotMob; sito non dichiarato ripristinato. La ricerca futura deve valutare fonti consentite per uso personale e limiti, copertura paritaria delle sette leghe, dati mancanti, freschezza, protezione delle vecchie previsioni e privacy tecnica, prima di una decisione condivisa sull'attivazione.
+Modifiche sul branch, senza merge o deploy. Suite locale: 1.136 test passati, Ruff e `pip check` puliti. Il [run GitHub 47639515307](https://github.com/uamisjd/football-deep-analyzer/actions/runs/47639515307) sul commit `0f2fb10` ha completato con successo test, build e gate del sito e test browser. Non sono state aggiunte nuove fonti alla raccolta, né ripristinata la raccolta FotMob; sito non dichiarato ripristinato. La ricerca futura deve valutare fonti consentite per uso personale e limiti, copertura paritaria delle sette leghe, dati mancanti, freschezza, protezione delle vecchie previsioni e privacy tecnica, prima di una decisione condivisa sull'attivazione.
