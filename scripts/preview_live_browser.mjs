@@ -21,13 +21,26 @@ const browser = await chromium.launch({headless:true, args:['--no-sandbox']});
 try {
   const page = await browser.newPage();
   let requests = 0;
+  const statuses = {}, failures = {};
   page.on('request', request => { if (request.url().startsWith('https://sportscore.com/api/v1/fixtures/')) requests++; });
+  page.on('response', response => {
+    if (response.url().startsWith('https://sportscore.com/api/v1/fixtures/')) {
+      statuses[response.status()] = (statuses[response.status()] || 0) + 1;
+    }
+  });
+  page.on('requestfailed', request => {
+    if (!request.url().startsWith('https://sportscore.com/api/v1/fixtures/')) return;
+    const reason = request.failure()?.errorText || 'unknown';
+    const safe = /^net::ERR_[A-Z_]+$/.test(reason) ? reason : 'other';
+    failures[safe] = (failures[safe] || 0) + 1;
+  });
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   await page.waitForFunction(() => {
     const message = document.querySelector('#message').textContent;
     return message.includes('Letto alle') || message.includes('Calendario incompleto') || message.includes('Gare duplicate');
   }, null, {timeout:160000});
   const message = await page.locator('#message').innerText();
+  console.log(`::notice::Browser diagnostic: requests=${requests}; status=${JSON.stringify(statuses)}; errori=${JSON.stringify(failures)}; risultato=${message.startsWith('Letto alle') ? 'ok' : message.startsWith('Calendario incompleto') ? 'incompleto' : 'duplicati'}`);
   assert.ok(message.startsWith('Letto alle'), 'Calendario incompleto o non disponibile');
   assert.equal(requests,9);
   console.log(`::notice::Browser: ${requests} richieste, fonte letta e calendario renderizzato; non prova completezza o correttezza.`);
