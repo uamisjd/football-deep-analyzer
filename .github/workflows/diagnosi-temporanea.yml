@@ -24,7 +24,7 @@ jobs:
           gate = [line for line in lines if '\tTutti i gate prima del merge\t' in line]
           if not gate:
               raise SystemExit('Nessun log gate trovato')
-          for line in gate[-30:]:
+          for line in gate[-8:]:
               text = line.split('\t', 2)[-1].replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
               print('::notice::' + text[:500])
           PY
