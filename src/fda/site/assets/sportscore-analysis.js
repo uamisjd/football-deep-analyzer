@@ -49,6 +49,7 @@ function display(match, context) {
   row('Partite',x => x.p);
   row('Vittorie · pareggi · sconfitte',x => `${x.w} · ${x.d} · ${x.l}`);
   row('Punti',x => x.pts);
+  row('Punti per partita',x => (x.pts / x.p).toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2}));
   row('Gol fatti · subiti',x => `${x.gf} · ${x.ga}`);
   row('Gol fatti per partita',x => (x.gf / x.p).toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2}));
   row('Gol subiti per partita',x => (x.ga / x.p).toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2}));
