@@ -1,6 +1,6 @@
 ## 2026-12-06 — Prima scheda pre-gara sperimentale
 
-Pagina essenziale nello stile originale, raggiungibile dalle gare future del calendario alternativo: valida identità/orario/stato fra calendario e dettaglio della stessa fonte, e confronta i dati disponibili di classifica e forma. Nessuna previsione, quota, xG, assente o formazione: fonte singola non verificata, stagione/freschezza della classifica non dichiarate, nessun aggiornamento all'archivio e nessun deploy. Suite locale 1.181 Python e 9 JS, Ruff e `pip check` passati; browser sintetico in `47669558703` e una scheda reale in `47669582909` riusciti, senza prova di correttezza o copertura generale. CI completa ancora in corso. Dettagli e limiti in [docs/130](130_scheda_pregara_sperimentale_2026-12-06.md).
+Pagina essenziale nello stile originale, raggiungibile dalle gare future del calendario alternativo: valida identità/orario/stato fra calendario e dettaglio della stessa fonte, e confronta i dati disponibili di classifica e forma. Nessuna previsione, quota, xG, assente o formazione: fonte singola non verificata, stagione/freschezza della classifica non dichiarate, nessun aggiornamento all'archivio e nessun deploy. Suite locale 1.181 Python e 9 JS, Ruff e `pip check` passati; browser sintetico in `47669974085` e una scheda reale in `47669974110` riusciti, senza prova di correttezza o copertura generale. CI completa ancora in corso. Dettagli e limiti in [docs/130](130_scheda_pregara_sperimentale_2026-12-06.md).
 
 ---
 
