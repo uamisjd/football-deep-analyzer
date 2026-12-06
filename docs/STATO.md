@@ -1,3 +1,9 @@
+## 2026-12-06 — Diagnostica modello sette leghe
+
+Sonda isolata `47677827905`: Serie A e Ligue 1 con due fit ciascuna; le altre cinque leghe bloccate da almeno una coppia fonte non riconosciuta. 67 richieste, nessun dato o previsione pubblicata. L'esito tecnico «success» del workflow non significa successo per ogni lega. Suite locale: 1.216 Python, 9 JS, Ruff e `pip check` superati. Nessun deploy; identità e verifica indipendente ancora necessarie. Risultati e limiti in [docs/131](131_esperimento_modello_serie_a_2026-12-06.md).
+
+---
+
 ## 2026-12-06 — Esperimento modello Serie A
 
 Prova isolata in CI `47676462072`: nove date, sei finali archivio concordanti e sei nuovi candidati, due fit riusciti (1.270 → 1.276 righe solo in memoria; variazione massima 0,31 punti percentuali su un incontro). Una verifica manuale separata di sei risultati recenti concorda con Lega Serie A, Reuters e Sky, ma non prova completezza o ripetibilità. Backtest cronologico locale del modello **grezzo** su 130 gare archiviate: RPS 0,1855 vs riferimento fisso 0,2405; non è una validazione prospettica indipendente della versione calibrata. Nessuna previsione pubblicata, nessun Parquet mutato, nessun deploy. Limiti e prossimi passi in [docs/131](131_esperimento_modello_serie_a_2026-12-06.md).
