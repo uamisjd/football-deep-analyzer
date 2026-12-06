@@ -221,6 +221,9 @@ def collect_cmd(
     missing = league_set - {r.league for r in league_reports}
     empty = {r.league for r in league_reports if r.fixtures <= 0}
     failed = sorted(missing | empty)
+    if any(r.league == "FOTMOB_BLOCKED" for r in reports):
+        console.print("[red]FotMob ha respinto le richieste: pubblicazione bloccata per questo run.[/red]")
+        raise typer.Exit(code=1)
     if not league_set or failed:
         console.print("[red]Raccolta interrotta: calendario assente o vuoto per "
                       f"{', '.join(failed) if failed else 'nessun campionato selezionato'}; "
@@ -667,10 +670,10 @@ def daily_cmd(
 ) -> None:
     """Run giornaliero completo. È ciò che esegue GitHub Actions.
 
-    Catena reale (ogni passo dopo ``collect`` è isolato: se cade, il run degrada e pubblica
-    comunque il sito): ``collect`` → ``calibrate`` → ``predict`` → ``backtest`` →
-    ``mercati-monitor`` → ``simulate`` → ``build``. Con ``--skip-predict`` restano
-    ``collect`` e ``build``.
+    ``collect`` → ``calibrate`` → ``predict`` → gate previsioni → ``backtest`` →
+    ``mercati-monitor`` → ``simulate`` → ``build``. Gli altri passi analitici possono
+    degradare; una previsione futura non verificabile blocca la pubblicazione automatica.
+    Con ``--skip-predict`` restano ``collect`` e ``build``, senza il gate previsioni.
     """
     # DETAIL_WINDOW_DAYS: i dettagli (incluse le coordinate stadio) sono raccolti per l'intera
     # finestra "prossime", così il meteo previsionale Open-Meteo può colmare il vuoto FotMob.
@@ -686,8 +689,25 @@ def daily_cmd(
             console.print(f"[red]calibrate fallito: {exc}[/red]")
         try:  # tutto il calendario: zero richieste in più, il modello usa solo storico e squadre
             predict_cmd(league_keys=league_keys, seasons_back=3, days_ahead=0)
-        except Exception as exc:  # i modelli non devono bloccare la pubblicazione dei dati
+        except Exception as exc:
             console.print(f"[red]predict fallito: {exc}[/red]")
+            raise typer.Exit(code=1) from exc
+        # predict isola gli errori per lega: controlla ciò che è stato davvero salvato.
+        from datetime import datetime
+
+        from .prediction_guard import prediction_problems
+        from .store import Store
+
+        store = Store()
+        try:
+            # La build pubblica tutte le leghe anche se il run è limitato a poche.
+            problems = prediction_problems(store.read("fixtures"), store.read("predictions"),
+                                           leagues(), datetime.now(UTC))
+        finally:
+            store.close()
+        if problems:
+            console.print(f"[red]Previsioni non pubblicabili: {problems}[/red]")
+            raise typer.Exit(code=1)
         try:  # backtest fuori campione: campione ampio per leggere la calibrazione senza rumore
             backtest_cmd(league_keys=league_keys, seasons_back=3, step_days=14, min_train=200)
         except Exception as exc:

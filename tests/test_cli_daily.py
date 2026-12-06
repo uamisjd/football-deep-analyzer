@@ -59,7 +59,9 @@ def test_daily_passes_ints_to_calibrate(tmp_path, monkeypatch):
     import fda.cli as cli_mod
     import fda.models.calibration as cal_mod
     import fda.models.season_sim as sim_mod
+    import fda.prediction_guard as guard_mod
 
+    monkeypatch.setattr(guard_mod, "prediction_problems", lambda *a: {})
     warnings.filterwarnings("ignore")
     captured = {}
 

@@ -54,8 +54,11 @@ class HttpClient:
     timeout_s: float = 30.0
     max_retries: int = 3
     max_requests: int | None = None
+    # Facoltativo e conservativo: al primo blocco si sospende il client per il run.
+    stop_on_status: frozenset[int] = field(default_factory=frozenset)
     cache_dir: Path | None = None
     stats: SourceStats = field(default_factory=SourceStats)
+    _blocked_status: int | None = field(default=None, init=False, repr=False)
     _last_call: float = field(default=0.0, init=False, repr=False)
     _session: requests.Session = field(default_factory=requests.Session, init=False, repr=False)
 
@@ -78,6 +81,11 @@ class HttpClient:
         if age_h > ttl_h:
             return None
         return path.read_bytes()
+
+    @property
+    def blocked_status(self) -> int | None:
+        """Stato di sospensione del solo client corrente, non persistito fra run."""
+        return self._blocked_status
 
     def mark(self) -> int:
         """Istantanea del contatore richieste: serve a misurare il consumo di UNA lega/fase.
@@ -104,6 +112,8 @@ class HttpClient:
         extra_headers: dict[str, str] | None = None,
     ) -> bytes:
         """GET con cache (se ttl_h) e retry. Ritorna il corpo grezzo."""
+        if self._blocked_status is not None:
+            raise SourceError(f"[{self.name}] sospeso per il run dopo HTTP {self._blocked_status}")
         cache_path = self._cache_path(url, params)
         cached = self._read_cache(cache_path, ttl_h)
         if cached is not None:
@@ -124,6 +134,11 @@ class HttpClient:
                 resp = self._session.get(
                     url, params=params, timeout=self.timeout_s, headers=extra_headers
                 )
+                if resp.status_code in self.stop_on_status:
+                    self._blocked_status = resp.status_code
+                    self.stats.errors += 1
+                    self.stats.last_error = f"HTTP {resp.status_code} {url}"
+                    raise SourceError(self.stats.last_error)
                 if resp.status_code == 429 or resp.status_code >= 500:
                     raise requests.HTTPError(f"HTTP {resp.status_code}", response=resp)
                 if resp.status_code >= 400:

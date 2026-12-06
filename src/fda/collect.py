@@ -693,16 +693,32 @@ def collect_all(keys: list[str] | None = None, store: Store | None = None,
     store = store or Store()
     fm, uc, ec, om = FotMobClient(), UnderstatClient(), EspnClient(), OpenMeteoClient()
     reports = []
+
+    def blocked() -> bool:
+        status = fm.http.blocked_status
+        if status is None:
+            return False
+        reports.append(CollectReport(league="FOTMOB_BLOCKED", run_at=datetime.now(UTC),
+                                     errors=[f"fotmob: HTTP {status}, raccolta interrotta per questo run"]))
+        return True
+
     for lg in leagues(keys):
         log.info("== %s ==", lg.name)
         reports.append(collect_league(lg, store, fotmob=fm, understat=uc, espn=ec, openmeteo=om, **kw))
+        if blocked():
+            return reports
     if with_cups:
         log.info("== coppe (calendario) ==")
         reports.append(collect_cups(store, fotmob=fm))
+        if blocked():
+            return reports
     if with_news:
         log.info("== notizie squadre ==")
         reports.append(collect_news(store, keys=keys, news=NewsClient(), fotmob=fm, espn=ec))
+        if blocked():
+            return reports
     if with_transfers:
         log.info("== mercato (trasferimenti) ==")
         reports.append(collect_transfers(store, fotmob=fm))
+        blocked()
     return reports

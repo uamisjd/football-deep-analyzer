@@ -1,3 +1,9 @@
+## 2026-12-06 — Arresto fonte e gate previsioni (branch)
+
+FotMob si sospende per il run corrente dopo 401/403/429: niente altre richieste o cache FotMob, raccolta e pubblicazione bloccate anche se il calendario era già in cache. Il daily normale controlla presenza, età (24 ore), identità, orario e probabilità delle previsioni per le gare programmate nei prossimi 30 giorni; non certifica completezza/freschezza del calendario o qualità dello storico. Il bypass `--skip-predict` è esplicito. Sui dati locali il gate rileva 221 previsioni non fresche. Suite locale **1.156 test passati**, Ruff e `pip check` puliti. Nessuna fonte nuova, merge o deploy; FotMob e sito non sono ripristinati. Limiti e dettagli in [docs/125](125_protezione_run_e_previsioni_2026-12-06.md).
+
+---
+
 ## 2026-12-06 — Uso personale, fonti e controlli temporali (branch)
 
 L'utente conferma che usa CalcioMetro personalmente, senza altri utenti. Il repo risulta però tecnicamente pubblico: non modificata visibilità o pubblicazione. Rivalutata Football Charts senza account: le sette API calendario rispondono nel sondaggio, ma il campione Bundesliga omette Köln–Leipzig del 12/12 riportata dalla lega; alcune probabilità calibrate non sommano a 1. Non integrata, nessun account o costo. Dettagli e condizioni in [docs/124](124_uso_personale_fonti_e_gate_2026-12-06.md).

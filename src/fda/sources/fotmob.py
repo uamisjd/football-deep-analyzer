@@ -258,6 +258,7 @@ class FotMobClient:
             rate_limit_s=float(cfg.get("rate_limit_s", 1.0)),
             headers=dict(cfg.get("headers", {})),
             max_requests=cfg.get("max_requests_per_run"),
+            stop_on_status=frozenset({401, 403, 429}),
         )
         self.raw_dir = raw_dir or (RAW_DIR / "fotmob")
         self.raw_dir.mkdir(parents=True, exist_ok=True)
