@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CalcioMetro · Calendario sperimentale</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="top"><div class="wrap top-inner"><a class="brand" href="./">CALCIO<span>METRO</span><i>●</i></a><span class="tag">ANTEPRIMA SPERIMENTALE</span></div></header>
+  <main class="wrap">
+    <div class="hero"><div><p class="eyebrow">IL CALCIO, GIORNO PER GIORNO</p><h1>Le prossime <em>partite.</em></h1><p class="lead">Un calendario di prova per ritrovare le gare delle sette leghe. Scegli un campionato per iniziare.</p></div><div class="ball" aria-hidden="true">⚽</div></div>
+    <div class="notice"><span class="notice-icon">i</span><div><strong>È un’anteprima, non il sito completo.</strong> Date e orari provengono da una sola fonte e possono essere incompleti o cambiare. Controllali prima di farci affidamento. Previsioni, classifiche e analisi non sono aggiornate qui.</div></div>
+    <section aria-label="Calendario">
+      <div class="section-head"><div><p class="eyebrow">ESPLORA IL CALENDARIO</p><h2>Campionati</h2></div><span class="period">Oggi + 6 giorni · ora italiana</span></div>
+      <div id="leagues" class="leagues" role="group" aria-label="Scegli campionato"></div>
+      <div class="results-head"><div><h2 id="league-title">Serie A</h2><p id="range" class="subtle">Caricamento delle partite…</p></div><button type="button" id="refresh" class="refresh">↻ &nbsp;Riprova</button></div>
+      <p id="message" class="message" role="status" aria-live="polite"></p>
+      <div id="matches" class="matches"></div>
+    </section>
+    <div class="bottom-note"><strong>Cosa significa sperimentale?</strong> Questa pagina legge direttamente SportScore dal tuo browser: non salva le risposte nel repository, non mostra quote e non usa le vecchie previsioni. Una risposta vuota non garantisce che non ci siano partite.</div>
+  </main>
+  <footer><div class="wrap footer-inner"><span>CALCIOMETRO <small>· calendario di prova</small></span><a href="https://sportscore.com/" rel="dofollow" title="Sports data by SportScore">Powered by SportScore ↗</a></div></footer>
+</body>
+</html>

@@ -1,3 +1,9 @@
+## 2026-12-06 — Calendario sperimentale e confronto reale (branch)
+
+Creata un'anteprima autonoma del calendario `preview/calendario`, che legge SportScore direttamente dal browser, mostra attribuzione e avverte che orari e copertura non sono confermati. Non mostra previsioni o quote, non modifica dati e non sostituisce il sito pubblicato. Nel confronto GitHub `47644821610`: 98/98 risposte, 126 coppie candidate su 143 osservazioni, 17 non associate, 44 risultati nuovi candidati e 3 orari diversi dall'archivio. Non sono dati verificati o pronti per l'importazione. Vedi [docs/126](126_prova_aggancio_sportscore_2026-12-06.md). Suite Python prima degli ultimi cinque test alias: 1.172 passati; test mirati alias e unità JavaScript passati. Browser anteprima e accesso CORS reali da verificare. Nessun deploy, FotMob e sito principale ancora non ripristinati.
+
+---
+
 ## 2026-12-06 — Arresto fonte e gate previsioni (branch)
 
 FotMob si sospende per il run corrente dopo 401/403/429: niente altre richieste o cache FotMob, raccolta e pubblicazione bloccate anche se il calendario era già in cache. Il daily normale controlla presenza, età (24 ore), identità, orario e probabilità delle previsioni per le gare programmate nei prossimi 30 giorni; non certifica completezza/freschezza del calendario o qualità dello storico. Il bypass `--skip-predict` è esplicito. Sui dati locali il gate rileva 221 previsioni non fresche. Suite locale **1.156 test passati**, Ruff e `pip check` puliti. Nessuna fonte nuova, merge o deploy; FotMob e sito non sono ripristinati. Limiti e dettagli in [docs/125](125_protezione_run_e_previsioni_2026-12-06.md).

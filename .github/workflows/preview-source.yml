@@ -1,0 +1,30 @@
+name: Verifica accesso calendario di prova
+on:
+  workflow_dispatch:
+  push:
+    branches: ["arena/8babefcf-football-deep-analyzer"]
+    paths: ["preview/calendario/**", ".github/workflows/preview-source.yml"]
+permissions:
+  contents: read
+jobs:
+  cors:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Una richiesta CORS, nessun dato stampato o salvato
+        run: |
+          python3 - <<'PY'
+          from datetime import datetime, timezone
+          from urllib.parse import urlencode
+          from urllib.request import Request, urlopen
+          day = datetime.now(timezone.utc).date().isoformat()
+          params = urlencode({'sport': 'football', 'date': day, 'competition': 'italian-serie-a', 'limit': 1})
+          req = Request('https://sportscore.com/api/v1/fixtures/?' + params,
+                        headers={'Origin': 'https://example.com', 'Accept': 'application/json',
+                                 'User-Agent': 'CalcioMetro-preview-check/1.0'})
+          with urlopen(req, timeout=15) as response:
+              origin = response.headers.get('Access-Control-Allow-Origin', '')
+              print(f'::notice::HTTP {response.status}; CORS wildcard={origin == "*"}; origine di test consentita={origin == "https://example.com"}')
+              if origin not in ('*', 'https://example.com'):
+                  raise SystemExit('CORS non confermato')
+          PY

@@ -1,0 +1,52 @@
+// Solo campi minimi per una vista sperimentale; niente risposte grezze persistite.
+export const LEAGUES = [
+  ['Serie A', 'italian-serie-a'], ['Premier League', 'english-premier-league'],
+  ['LaLiga', 'spanish-la-liga'], ['Bundesliga', 'bundesliga'],
+  ['Ligue 1', 'french-ligue-1'], ['Eredivisie', 'netherlands-eredivisie'],
+  ['Liga Portugal', 'portuguese-primeria-liga'],
+];
+export const LIMIT = 100;
+
+export function italyDay(when) {
+  const parts = new Intl.DateTimeFormat('en-US', {timeZone:'Europe/Rome', year:'numeric', month:'2-digit', day:'2-digit'}).formatToParts(when);
+  const get = type => parts.find(part => part.type === type).value;
+  return `${get('year')}-${get('month')}-${get('day')}`;
+}
+
+export function addDays(day, count) {
+  const value = new Date(`${day}T12:00:00Z`);
+  value.setUTCDate(value.getUTCDate() + count);
+  return value.toISOString().slice(0, 10);
+}
+
+export function requestDays(today) {
+  // Per coprire i giorni locali anche quando la mezzanotte cade nel giorno UTC precedente.
+  return Array.from({length: 9}, (_, i) => addDays(today, i - 1));
+}
+
+function goals(value) {
+  if (typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 99) return value;
+  if (typeof value === 'string' && /^\d{1,2}$/.test(value)) return Number(value);
+  return null;
+}
+
+export function parseDay(data, day, slug, today) {
+  if (!data || data.sport !== 'football' || data.date !== day || !Array.isArray(data.matches) ||
+      !Number.isInteger(data.count) || data.count !== data.matches.length || data.count >= LIMIT) throw Error('Risposta incompleta o non valida');
+  const result = [];
+  for (const row of data.matches) {
+    if (!row || row.competition_slug !== slug || typeof row.home !== 'string' || !row.home.trim() ||
+        typeof row.away !== 'string' || !row.away.trim() || row.home.trim().toLowerCase() === row.away.trim().toLowerCase() ||
+        typeof row.time !== 'string' || !/(Z|[+-]\d\d:\d\d)$/.test(row.time) ||
+        typeof row.url !== 'string' || !/^\/football\/match\/[^/]+\/[^/]+\/?$/.test(row.url)) throw Error('Gara non verificabile');
+    const kickoff = new Date(row.time);
+    if (Number.isNaN(kickoff.getTime()) || kickoff.toISOString().slice(0,10) !== day) throw Error('Data non valida');
+    const localDay = italyDay(kickoff);
+    if (localDay < today || localDay > addDays(today, 6)) continue;
+    const homeScore = goals(row.home_score), awayScore = goals(row.away_score);
+    result.push({id: row.url.split('/').filter(Boolean).at(-1), home:row.home.trim(), away:row.away.trim(),
+      kickoff:kickoff.toISOString(), localDay, status:row.status,
+      score: homeScore !== null && awayScore !== null && (row.status === 'finished' || row.status === 'live') ? `${homeScore} – ${awayScore}` : null});
+  }
+  return result;
+}

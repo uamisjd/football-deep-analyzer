@@ -24,6 +24,11 @@ jobs:
         run: ruff check .
       - name: Suite completa
         run: python -m pytest -q
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+      - name: Test calendario sperimentale
+        run: node --test tests/calendario_preview.test.mjs
 
   site:
     needs: test
@@ -78,3 +83,17 @@ jobs:
           name: browser-results
           path: browser-results
           retention-days: 7
+
+  preview-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Browser calendario sperimentale (dati sintetici)
+        run: node scripts/preview_browser.mjs
