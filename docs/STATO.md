@@ -1,3 +1,11 @@
+## 2026-12-06 — Uso personale, fonti e controlli temporali (branch)
+
+L'utente conferma che usa CalcioMetro personalmente, senza altri utenti. Il repo risulta però tecnicamente pubblico: non modificata visibilità o pubblicazione. Rivalutata Football Charts senza account: le sette API calendario rispondono nel sondaggio, ma il campione Bundesliga omette Köln–Leipzig del 12/12 riportata dalla lega; alcune probabilità calibrate non sommano a 1. Non integrata, nessun account o costo. Dettagli e condizioni in [docs/124](124_uso_personale_fonti_e_gate_2026-12-06.md).
+
+Il fallback automatico diretto a Football-Data.co.uk è stato rimosso dal branch: non disponeva di un budget settimanale cumulativo. La mancanza di una stagione sul mirror blocca l'uso/salvataggio dello storico parziale di quel tentativo, ma non prova completezza interna dei file. Il run CI `47634760421` era riuscito; il successivo `47635599352` falliva il gate mercato per due pagine Fulham all'attraversamento della soglia temporale. Corretto l'uso dell'istante della build nella generazione e nei due controlli, senza disabilitare i gate. Suite locale **1.136 test passati**, Ruff e `pip check` puliti. Sito accessibile non aggiornato, FotMob non ripristinato, nessuna nuova fonte attivata. Nessuna garanzia sulla CI del nuovo commit finché non termina.
+
+---
+
 ## 2026-12-06 — Sonda SportScore e confronto fonti (non pubblicati)
 
 L'utente ha accettato prototipo sul branch e attribuzione; nessuna integrazione o deploy. La sonda GitHub `47634760418` ha ricevuto risposte da tutte le sette leghe per 7 giorni (10, 7, 11, 8, 9, 7 e 9 gare future), senza errori o anomalie strutturali: **non prova completezza o accuratezza**. OpenLigaDB mostra conteggi concordanti in due giornate campione, non prova di identità delle gare o indipendenza. Per Utrecht–Twente e Twente–Heerenveen SportScore è in conflitto con OpenLigaDB e club ufficiali; Twente–Sparta ha orario N.T.B. per il club. Vedi [docs/123](123_ricerca_sportscore_2026-12-06.md), che aggiorna e rettifica le conclusioni.

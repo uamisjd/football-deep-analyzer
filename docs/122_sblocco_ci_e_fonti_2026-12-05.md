@@ -43,8 +43,9 @@ in programma; non è una verifica delle sette leghe né di precisione o complete
 I [termini](https://www.football-charts.com/terms) distinguono progetti privati e
 analisi personali da app o siti usati da altre persone, per i quali richiedono il
 piano Commercial anche se gratuiti; vietano inoltre la ridistribuzione delle
-risposte o estratti sostanziali. CalcioMetro è pubblico e il progetto committa dati
-nel repository: non assumere che la pubblicazione sia permessa nel piano gratuito.
+risposte o estratti sostanziali. L'utente precisa che CalcioMetro è usato solo da lui, a livello personale; il repository
+GitHub è però tecnicamente pubblico e il progetto committa dati: non assumere che la
+redistribuzione di dati nel repository sia permessa nel piano gratuito.
 Nessun dato importato, nessun account o spesa. La disponibilità senza chiave non
 risolve il problema dei diritti.
 

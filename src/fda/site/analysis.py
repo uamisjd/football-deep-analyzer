@@ -7411,8 +7411,8 @@ class MatchAnalysis:
                           if status != "finished" else None,
             # mercato (docs/21 P2-7, rifatto in docs/24 §4): finestra ricavata dai dati,
             # arrivi collegati alla distinta di questa partita
-            "home_market": self.transfer_window(home_id, match_id) if status != "finished" else None,
-            "away_market": self.transfer_window(away_id, match_id) if status != "finished" else None,
+            "home_market": self.transfer_window(home_id, match_id, now=now) if status != "finished" else None,
+            "away_market": self.transfer_window(away_id, match_id, now=now) if status != "finished" else None,
             # bollettino stampa (docs/24 §3): filtrato, categorizzato e deduplicato; l'insieme
             # `visti` è condiviso dalle due squadre, così lo stesso articolo non compare due volte
             "home_news": home_news,

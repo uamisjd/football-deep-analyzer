@@ -3,9 +3,10 @@
 Fonte primaria: mirror GitHub con CSV per stagione raggiungibili da GitHub Actions via
 raw.githubusercontent.com. Il mirror `datasets/football-datasets` (senza quote) copre solo le 5
 grandi leghe; per le altre (NED1/POR1) ogni lega può dichiarare `datahub_base` che punta a un
-mirror dedicato con la stessa struttura `season-XXXX.csv` (vedi config/leagues.yaml). Fonte
-secondaria (con quote di chiusura): football-data.co.uk `mmz4281/{YYYY}/{CODE}.csv` quando è
-online (spesso irraggiungibile dagli IP cloud).
+mirror dedicato con la stessa struttura `season-XXXX.csv` (vedi config/leagues.yaml).
+Il fallback automatico diretto a football-data.co.uk è disabilitato: i run multipli e la
+cache di 24 ore non garantiscono il rispetto del limite di download automatici del sito.
+Se una stagione manca, la raccolta si ferma invece di usare uno storico parziale.
 Le colonne vengono normalizzate in uno schema unico:
   date, season, league_key, home, away, home_goals, away_goals, [odds_home, odds_draw, odds_away]
 """
@@ -48,7 +49,6 @@ def season_label(start_year: int) -> str:
 class HistoryClient:
     def __init__(self, client: HttpClient | None = None) -> None:
         self.datahub = source("datahub")
-        self.fd = source("footballdata")
         self.http = client or HttpClient(name="history", rate_limit_s=0.5)
 
     # ---- download ----------------------------------------------------------------------------
@@ -66,24 +66,23 @@ class HistoryClient:
             return None
         return self._normalize(pd.read_csv(io.StringIO(text)), lg, start_year)
 
-    def footballdata_csv(self, lg: League, start_year: int) -> pd.DataFrame | None:
-        url = f"{self.fd['base_url']}/{season_code(start_year)}/{lg.footballdata_code}.csv"
-        try:
-            text = self.http.get_text(url, ttl_h=float(self.fd.get("cache_ttl_h", 24)))
-        except SourceError as exc:
-            log.warning("football-data %s %s: %s", lg.key, start_year, exc)
-            return None
-        return self._normalize(pd.read_csv(io.StringIO(text), encoding_errors="replace"), lg, start_year)
+    def season(self, lg: League, start_year: int) -> pd.DataFrame:
+        """Solo mirror configurato: una stagione mancante non attiva download diretti.
 
-    def season(self, lg: League, start_year: int) -> pd.DataFrame | None:
-        """Stagione da datahub (preferito, sempre online); se manca, da football-data.co.uk."""
+        La cache di 24 ore e i diversi client/run non fanno rispettare il limite
+        settimanale cumulativo della fonte diretta. Niente fallback finché non c'è
+        un budget persistente adeguato e l'uso dei dati è stato chiarito.
+        """
         df = self.datahub_csv(lg, start_year)
         if df is None or df.empty:
-            df = self.footballdata_csv(lg, start_year)
+            raise SourceError(f"storico {lg.key} {start_year} non disponibile sul mirror; "
+                              "download diretto disabilitato")
         return df
 
     def seasons(self, lg: League, start_years: Iterable[int]) -> pd.DataFrame:
-        frames = [d for y in start_years if (d := self.season(lg, y)) is not None and not d.empty]
+        # Se manca anche una sola stagione, non addestrare né salvare un insieme
+        # apparentemente completo ma parziale, sovrascrivendo lo snapshot precedente.
+        frames = [self.season(lg, year) for year in start_years]
         return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
 
     # ---- normalizzazione ---------------------------------------------------------------------

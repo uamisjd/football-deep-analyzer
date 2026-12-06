@@ -1527,6 +1527,14 @@ def build_timestamp(html: str) -> datetime | None:
     return stamp if stamp.tzinfo is not None else None
 
 
+def market_at_build(analysis: Any, home_id: int, away_id: int, match_id: int,
+                    html: str) -> dict[int, Any]:
+    """Usa lo stesso istante dichiarato nella pagina, non l'ora corrente del gate."""
+    as_of = build_timestamp(html)
+    return {team: analysis.transfer_window(team, match_id, now=as_of)
+            for team in (home_id, away_id)}
+
+
 def check_numbers(site: Path, data: Path | None) -> tuple[list[str], int]:
     """Ricalcola i numeri pubblicati con le funzioni del progetto e li confronta."""
     import numpy as np
@@ -4164,8 +4172,7 @@ def check_numbers(site: Path, data: Path | None) -> tuple[list[str], int]:
         fr = rows26.iloc[0]
         mid = int(pg.stem)
         txt = html_unescape(html)
-        attesi26 = {int(fr.home_id): ma19.transfer_window(int(fr.home_id), mid),
-                    int(fr.away_id): ma19.transfer_window(int(fr.away_id), mid)}
+        attesi26 = market_at_build(ma19, int(fr.home_id), int(fr.away_id), mid, html)
         card = "id=\"mercato\"" in html
         checks += 1
         if card != any(v is not None for v in attesi26.values()):

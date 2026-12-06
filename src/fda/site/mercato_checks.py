@@ -130,7 +130,16 @@ def audit_market(site: Path, data: Path, *, now: Any = None) -> dict[str, Any]:
             problem(mid, "?", "fixture", "scheda senza calendario")
             continue
         fixture = fixture.iloc[0]
-        cutoff = min(current, pd.to_datetime(fixture.utc_kickoff, utc=True))
+        # Le pagine recenti dichiarano l'istante della build. Non spostare la finestra
+        # mentre il gate gira o quando si verifica una build di giorni precedenti.
+        page_time = current
+        if now is None:
+            updated = re.search(r'<span class="updated">.*?<time datetime="([^"]+)"', html, re.DOTALL)
+            if updated:
+                stamp = pd.to_datetime(updated.group(1), errors="coerce")
+                if pd.notna(stamp) and stamp.tzinfo is not None:
+                    page_time = stamp.tz_convert("UTC")
+        cutoff = min(page_time, pd.to_datetime(fixture.utc_kickoff, utc=True))
         soup = BeautifulSoup(card.group(), "html.parser")
         grid = soup.find("div", class_="grid")
         sides = grid.find_all("div", class_="card", recursive=False) if grid else []
