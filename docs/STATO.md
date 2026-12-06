@@ -1,6 +1,12 @@
+## 2026-12-06 — Priorità analisi pre-gara
+
+L'utente chiede di concentrarsi sulle analisi delle partite e rimandare ciò che non serve. Obiettivo: scheda pre-gara delle sette leghe, grafica originale, dati essenziali e probabilità solo con storico adeguato; dettagli mancanti dichiarati. Non eliminare storico o controlli utili ai modelli. Prima prova isolata su poche gare, senza importazione; tre esempi con orari concordanti non dimostrano copertura o identità. FotMob resta bloccata e fonti alternative non ancora certificate. Vedi [docs/129](129_focus_analisi_pregara_2026-12-06.md).
+
+---
+
 ## 2026-12-06 — Risultati recenti sperimentali (branch)
 
-Aggiunta una vista separata dei risultati dichiarati finiti da SportScore nei sette giorni italiani recenti, con collegamento dalla pagina Risultati originale. Fonte singola, punteggi non verificati e potenzialmente incompleti; niente quote, salvataggi o aggiornamenti a storico, schede e modelli. Indici e nuova pagina aggiornati nell'anteprima; una scheda rigenerata per allinearne lo stato all'istante degli indici, senza nuovi dati. Suite locale 1.180 Python e 6 JS passati, Ruff e `pip check` puliti; in CI `47652183207` test e browser sintetico passati, site in corso. I dati delle schede restano vecchi e non c'è deploy. OpenLigaDB non ha dimostrato copertura affidabile nelle leghe campionate: vedi [docs/128](128_risultati_sperimentali_2026-12-06.md).
+Aggiunta una vista separata dei risultati dichiarati finiti da SportScore nei sette giorni italiani recenti, con collegamento dalla pagina Risultati originale. Fonte singola, punteggi non verificati e potenzialmente incompleti; niente quote, salvataggi o aggiornamenti a storico, schede e modelli. Indici e nuova pagina aggiornati nell'anteprima; una scheda rigenerata per allinearne lo stato all'istante degli indici, senza nuovi dati. Suite locale 1.180 Python e 6 JS passati, Ruff e `pip check` puliti; CI `47652183207` completata con tutti i job riusciti. I dati delle schede restano vecchi e non c'è deploy. OpenLigaDB non ha dimostrato copertura affidabile nelle leghe campionate: vedi [docs/128](128_risultati_sperimentali_2026-12-06.md).
 
 ---
 
