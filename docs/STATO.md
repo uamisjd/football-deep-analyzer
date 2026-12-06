@@ -1,6 +1,6 @@
 ## 2026-12-06 — Ripresa del sito originale (anteprima, branch)
 
-L'utente vuole la grafica e i dettagli originali: il sito originario è stato riaperto in anteprima. Aggiunta, senza rimpiazzare le schede, una pagina di calendario sperimentale nello stesso stile, raggiungibile da Oggi e Prossime e con attribuzione SportScore. La lettura è nel browser e non aggiorna previsioni, schede o parquet. **Sito pubblicato e raccolta non ancora ripristinati**; dati dell'anteprima storici con avviso. Suite locale 1.180 test Python, 5 test JavaScript, Ruff e `pip check` verdi. Build completa separata e test browser integrato in corso; vedere [docs/127](127_calendario_nel_sito_originale_2026-12-06.md).
+L'utente vuole la grafica e i dettagli originali: il sito originario è stato riaperto in anteprima. Aggiunta, senza rimpiazzare le schede, una pagina di calendario sperimentale nello stesso stile, raggiungibile da Oggi e Prossime e con attribuzione SportScore. La lettura è nel browser e non aggiorna previsioni, schede o parquet. **Sito pubblicato e raccolta non ancora ripristinati**; dati dell'anteprima storici con avviso. Suite locale 1.180 test Python, 5 test JavaScript, Ruff e `pip check` verdi. Build completa locale: 779 schede partita, 2.364 fixture e 7.970 giocatori; gate di verifica, parità e 40.149 misure a 375 px riusciti. CI `47647021390`: test e browser sintetico integrato passati, site in corso; prova browser reale della fonte `47647021369` riuscita. Vedere [docs/127](127_calendario_nel_sito_originale_2026-12-06.md).
 
 ---
 
