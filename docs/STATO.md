@@ -1,3 +1,11 @@
+## 2026-12-06 — Sonda SportScore e confronto fonti (non pubblicati)
+
+L'utente ha accettato prototipo sul branch e attribuzione; nessuna integrazione o deploy. La sonda GitHub `47634760418` ha ricevuto risposte da tutte le sette leghe per 7 giorni (10, 7, 11, 8, 9, 7 e 9 gare future), senza errori o anomalie strutturali: **non prova completezza o accuratezza**. OpenLigaDB mostra conteggi concordanti in due giornate campione, non prova di identità delle gare o indipendenza. Per Utrecht–Twente e Twente–Heerenveen SportScore è in conflitto con OpenLigaDB e club ufficiali; Twente–Sparta ha orario N.T.B. per il club. Vedi [docs/123](123_ricerca_sportscore_2026-12-06.md), che aggiorna e rettifica le conclusioni.
+
+Prototipo offline `scripts/confronto_fixture_offline.py` e test: segnala conflitti fra osservazioni già mappate, senza contattare fonti o alimentare sito; il confronto non certifica completezza o correttezza. Suite locale **1.129 test passati**, Ruff e `pip check` puliti. Restano da chiarire termini API v1, diritti e dataset pubblici; servono controlli ripetuti, verifiche di assenti e storico, e decisione condivisa prima della pubblicazione. Sito non ripristinato. I run CI `47583647921` e `47583521498` sulle precedenti correzioni sono riusciti; la CI `47634760421` sulla sonda è ancora in corso al checkpoint.
+
+---
+
 ## 2026-12-05 — Diagnosi CI e correzioni (non pubblicate)
 
 Tramite runner GitHub in sola lettura sono state individuate due cause precise nei run precedenti: 5 link di Accuratezza verso schede non generate (`47580724663`) e overflow di home su mobile (`47578770312`: 416 px a viewport 375). La tabella ora linka solo schede generate mantenendo tutte le righe e il loro controllo numerico; i link-tag lunghi vanno a capo. Browser mirato sulla vecchia build con nuovo CSS: 375 su 375 (`47583521497`), non è la suite browser completa. Suite locale **1.102 test passati**, Ruff e `pip check` puliti. CI completa delle ultime modifiche ancora in corso al checkpoint.
