@@ -692,6 +692,7 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
 
 /* Calendario alternativo: stessa grafica del sito, fonte esterna dichiarata. */
 .experimental-calendar .leagues{display:flex;flex-wrap:wrap;gap:6px}
+.experimental-calendar .calendar-modes{margin-top:16px}
 .experimental-calendar .league{font:600 12px var(--font-body);color:var(--txt2);background:var(--surface2);border:1px solid var(--line2);border-radius:8px;padding:8px 11px;min-height:36px;cursor:pointer}
 .experimental-calendar .league:hover{border-color:var(--accent-soft);color:var(--txt)}
 .experimental-calendar .league[aria-pressed=true]{background:var(--accent-dim);border-color:var(--accent-soft);color:var(--accent-strong)}

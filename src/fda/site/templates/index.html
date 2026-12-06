@@ -22,6 +22,11 @@
   <strong>Calendario alternativo sperimentale</strong> · <a href="{{ root }}calendario-sperimentale.html">Consulta le prossime gare da SportScore →</a>
   <span class="mut">· Orari indicativi; non aggiorna le schede o le previsioni sottostanti.</span>
 </div>
+{% elif view_kind == 'results' %}
+<div class="card small" style="margin:0 0 16px">
+  <strong>Risultati alternativi sperimentali</strong> · <a href="{{ root }}calendario-sperimentale.html#risultati">Consulta i risultati recenti da SportScore →</a>
+  <span class="mut">· Fonte singola, risultati non verificati; non aggiorna l'archivio o le analisi sottostanti.</span>
+</div>
 {% endif %}
 
 {% if view_kind == 'today' and summary %}

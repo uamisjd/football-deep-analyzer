@@ -2,7 +2,8 @@ import {LEAGUES, LIMIT, addDays, italyDay, parseDay, requestDays} from './sports
 
 const byId = id => document.getElementById(id);
 const leagues = byId('leagues'), matches = byId('matches'), message = byId('message');
-let selected = 0, controller, blocked = false, lastRequest = 0;
+let selected = 0, mode = location.hash === '#risultati' && byId('risultati') ? 'results' : 'upcoming';
+let controller, blocked = false, lastRequest = 0;
 const cache = new Map();
 
 function element(tag, cls, text) {
@@ -37,7 +38,7 @@ function paintButtons() {
 function render(rows) {
   matches.replaceChildren();
   const groups = new Map();
-  rows.sort((a,b) => a.kickoff.localeCompare(b.kickoff) || a.home.localeCompare(b.home)).forEach(row => {
+  rows.sort((a,b) => (mode === 'results' ? b.kickoff.localeCompare(a.kickoff) : a.kickoff.localeCompare(b.kickoff)) || a.home.localeCompare(b.home)).forEach(row => {
     if (!groups.has(row.localDay)) groups.set(row.localDay, []);
     groups.get(row.localDay).push(row);
   });
@@ -51,6 +52,7 @@ function render(rows) {
       const names = element('div','teams');
       names.append(element('span','',row.home), element('span','away',row.away));
       const score = element('div','score',row.score || '–');
+      if (row.status === 'finished' && !row.score) score.setAttribute('aria-label','Risultato non disponibile');
       const state = element('span',`state${row.status === 'live' ? ' live' : ''}`,statusLabel(row));
       card.append(time,names,score,state);
       section.append(card);
@@ -70,19 +72,27 @@ async function load(force = false) {
   controller?.abort();
   controller = new AbortController();
   const {signal} = controller;
-  const [name,slug] = LEAGUES[selected], today = italyDay(new Date()), days = requestDays(today);
+  const [name,slug] = LEAGUES[selected], today = italyDay(new Date()), view = mode;
+  const days = requestDays(today, view), cacheKey = `${view}:${slug}`;
   paintButtons(); matches.replaceChildren();
+  for (const button of document.querySelectorAll('[data-calendar-mode]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.calendarMode === view));
+  }
   byId('league-title').textContent = name;
-  byId('range').textContent = `${formatDay(today)} – ${formatDay(addDays(today,6))} · ora italiana`;
+  const first = view === 'results' ? addDays(today,-6) : today;
+  const last = view === 'results' ? today : addDays(today,6);
+  byId('range').textContent = `${formatDay(first)} – ${formatDay(last)} · ora italiana`;
   if (blocked) { message.textContent = 'La fonte ha limitato o rifiutato le richieste. Nessun altro tentativo in questa sessione: riprova più tardi.'; return; }
-  const saved = cache.get(slug);
+  const saved = cache.get(cacheKey);
   if (!force && saved && saved.today === today && Date.now() - saved.at < 600000) {
     render(saved.rows);
     message.textContent = saved.text + ' · lettura in memoria';
     return;
   }
   const rows = [], errors = [];
+  let attempted = 0;
   for (const [i,day] of days.entries()) {
+    attempted++;
     message.textContent = `Lettura di ${name}: giorno ${i+1} di ${days.length}. Gli orari restano indicativi.`;
     try {
       await delay(Math.max(0,1000 - (Date.now() - lastRequest)),signal);
@@ -96,7 +106,7 @@ async function load(force = false) {
         const response = await fetch(`https://sportscore.com/api/v1/fixtures/?${params}`, {signal:requestController.signal, headers:{Accept:'application/json'}});
         if ([401,403,429].includes(response.status)) { blocked = true; throw Error('Fonte limitata o accesso rifiutato'); }
         if (!response.ok) throw Error(`HTTP ${response.status}`);
-        rows.push(...parseDay(await response.json(), day, slug, today));
+        rows.push(...parseDay(await response.json(), day, slug, today, view));
       } finally {
         clearTimeout(timer);
         signal.removeEventListener('abort', cancel);
@@ -116,11 +126,18 @@ async function load(force = false) {
   }
   render(rows);
   const time = new Intl.DateTimeFormat('it-IT',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Rome'}).format(new Date());
-  const text = errors.length
-    ? `Calendario incompleto: ${errors.length} giornate UTC non lette${blocked ? '; fonte limitata o accesso rifiutato' : ''}. Orari indicativi.`
-    : `Letto alle ${time} italiane · ${rows.length} gare mostrate. L'assenza di gare non prova che il calendario sia completo.`;
+  const unread = errors.length + days.length - attempted;
+  const text = unread
+    ? `Calendario incompleto: ${unread} giornate UTC non lette${blocked ? '; fonte limitata o accesso rifiutato' : ''}. Orari indicativi.`
+    : `Letto alle ${time} italiane · ${rows.length} gare mostrate. L'assenza di gare non prova che la vista sia completa.`;
   message.textContent = text;
-  if (!errors.length) cache.set(slug,{at:Date.now(), today, rows, text});
+  if (!errors.length) cache.set(cacheKey,{at:Date.now(), today, rows, text});
+}
+for (const button of document.querySelectorAll('[data-calendar-mode]')) {
+  button.addEventListener('click', () => {
+    const next = button.dataset.calendarMode;
+    if (['upcoming','results'].includes(next) && next !== mode) { mode = next; load(); }
+  });
 }
 byId('refresh').addEventListener('click', () => load(true));
 load();

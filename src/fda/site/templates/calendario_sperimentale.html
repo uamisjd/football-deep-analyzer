@@ -4,7 +4,7 @@
 <div class="experimental-calendar">
   <div class="page-heading"><div>
     <span class="kicker">CALENDARIO · FONTE SPERIMENTALE</span>
-    <h1>Le prossime partite</h1>
+    <h1>Calendario e risultati</h1>
     <p class="mut page-subtitle">Scegli uno dei sette campionati. Date e orari sono indicativi.</p>
   </div></div>
   <div class="stale-notice">
@@ -12,8 +12,13 @@
   </div>
   <div class="card">
     <h2>Campionati</h2>
-    <p class="small mut">Oggi e i prossimi 6 giorni · ora italiana</p>
+    <p class="small mut">Seleziona il campionato e la vista · ora italiana</p>
     <div id="leagues" class="leagues" role="group" aria-label="Scegli campionato"></div>
+    <div class="leagues calendar-modes" role="group" aria-label="Scegli vista">
+      <button type="button" class="league" data-calendar-mode="upcoming" aria-pressed="true">Prossime gare</button>
+      <button type="button" id="risultati" class="league" data-calendar-mode="results" aria-pressed="false">Risultati recenti</button>
+    </div>
+    <p class="small mut">Risultati recenti: oggi e i 6 giorni precedenti, solo gare indicate come finite dalla fonte. Un trattino indica un punteggio non disponibile.</p>
   </div>
   <div class="calendar-live-head">
     <div><h2 id="league-title">Serie A</h2><p id="range" class="small mut">Caricamento delle partite…</p></div>
@@ -23,7 +28,7 @@
   <noscript><p class="stale-notice">Per leggere il calendario di SportScore occorre attivare JavaScript. Il resto del sito rimane consultabile.</p></noscript>
   <div id="matches" class="calendar-live-matches"></div>
   <div class="card small mut">
-    <p><b>Come funziona.</b> Il tuo browser legge i dati direttamente da SportScore. Una risposta vuota non garantisce che non ci siano gare. Qui non mostriamo quote, analisi o previsioni.</p>
+    <p><b>Come funziona.</b> Il tuo browser legge calendario e risultati direttamente da SportScore, una sola fonte sperimentale: i risultati possono essere mancanti o errati e non sono verificati in modo indipendente. Una risposta vuota non garantisce che non ci siano gare. Qui non mostriamo quote, analisi o previsioni.</p>
     <p style="margin:0"><a href="https://sportscore.com/" rel="dofollow" title="Sports data by SportScore">Powered by SportScore</a></p>
   </div>
 </div>

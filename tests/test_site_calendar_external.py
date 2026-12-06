@@ -14,6 +14,8 @@ def test_calendar_is_integrated_without_mutating_store(tmp_path):
     html = (out / "calendario-sperimentale.html").read_text(encoding="utf-8")
     assert "CalcioMetro" in html and "Calendari da verificare" in html
     assert "non aggiorna le schede" in html
+    assert 'data-calendar-mode="results"' in html
+    assert "risultati possono essere mancanti o errati" in html
     assert 'href="https://sportscore.com/" rel="dofollow" title="Sports data by SportScore"' in html
     match = re.search(r'src="assets/(sportscore-calendar-[0-9a-f]{10}\.js)"', html)
     assert match
@@ -21,6 +23,11 @@ def test_calendar_is_integrated_without_mutating_store(tmp_path):
     helper = re.search(r"\./(sportscore-helpers-[0-9a-f]{10}\.js)", module)
     assert helper and (out / "assets" / helper.group(1)).exists()
     assert store.read("fixtures").empty
+    builder._render("index.html", "risultati.html", title="Risultati", subtitle="", days=[],
+                    view_kind="results", summary=None, filters=[])
+    results = (out / "risultati.html").read_text(encoding="utf-8")
+    assert 'href="calendario-sperimentale.html#risultati"' in results
+    assert 'id="risultati"' in html
     store.close()
 
 

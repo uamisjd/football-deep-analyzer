@@ -19,9 +19,11 @@ export function addDays(day, count) {
   return value.toISOString().slice(0, 10);
 }
 
-export function requestDays(today) {
-  // Per coprire i giorni locali anche quando la mezzanotte cade nel giorno UTC precedente.
-  return Array.from({length: 9}, (_, i) => addDays(today, i - 1));
+export function requestDays(today, mode = 'upcoming') {
+  // Un giorno UTC di margine su ciascun lato per coprire i giorni italiani.
+  if (!['upcoming','results'].includes(mode)) throw Error('Vista non valida');
+  const start = mode === 'results' ? -7 : -1;
+  return Array.from({length: 9}, (_, i) => addDays(today, i + start));
 }
 
 function goals(value) {
@@ -30,7 +32,8 @@ function goals(value) {
   return null;
 }
 
-export function parseDay(data, day, slug, today) {
+export function parseDay(data, day, slug, today, mode = 'upcoming', now = Date.now()) {
+  if (!['upcoming','results'].includes(mode)) throw Error('Vista non valida');
   if (!data || data.sport !== 'football' || data.date !== day || !Array.isArray(data.matches) ||
       !Number.isInteger(data.count) || data.count !== data.matches.length || data.count >= LIMIT) throw Error('Risposta incompleta o non valida');
   const result = [];
@@ -42,7 +45,10 @@ export function parseDay(data, day, slug, today) {
     const kickoff = new Date(row.time);
     if (Number.isNaN(kickoff.getTime()) || kickoff.toISOString().slice(0,10) !== day) throw Error('Data non valida');
     const localDay = italyDay(kickoff);
-    if (localDay < today || localDay > addDays(today, 6)) continue;
+    const first = mode === 'results' ? addDays(today, -6) : today;
+    const last = mode === 'results' ? today : addDays(today, 6);
+    if (localDay < first || localDay > last || (mode === 'results' &&
+        (row.status !== 'finished' || !Number.isFinite(now) || kickoff.getTime() > now))) continue;
     const homeScore = goals(row.home_score), awayScore = goals(row.away_score);
     result.push({id: row.url.split('/').filter(Boolean).at(-1), home:row.home.trim(), away:row.away.trim(),
       kickoff:kickoff.toISOString(), localDay, status:row.status,

@@ -31,6 +31,22 @@ test('Include solo la finestra italiana', () => {
   assert.equal(parseDay(p,day,slug,'2026-12-06').length,1);
   assert.equal(parseDay(p,day,slug,'2026-12-07').length,0);
 });
+test('Vista risultati: sette giorni italiani, solo finali e punteggi non inventati', () => {
+  assert.deepEqual(requestDays('2027-01-01','results'), ['2026-12-25','2026-12-26','2026-12-27','2026-12-28','2026-12-29','2026-12-30','2026-12-31','2027-01-01','2027-01-02']);
+  const p=payload();
+  const now=Date.parse('2026-12-12T00:00:00Z');
+  assert.equal(parseDay(p,day,slug,'2026-12-11','results',now)[0].score, '2 – 0');
+  assert.equal(parseDay(p,day,slug,'2026-12-12','results',now).length,0);
+  assert.equal(parseDay(p,day,slug,day,'results',Date.parse('2026-12-05T13:00:00Z')).length,0);
+  p.matches[0].time='2026-12-05T23:30:00Z';
+  assert.equal(parseDay(p,day,slug,'2026-12-06','results',now).length,1);
+  p.matches[0].status='live';
+  assert.equal(parseDay(p,day,slug,'2026-12-06','results',now).length,0);
+  p.matches[0].status='finished'; p.matches[0].away_score=null;
+  assert.equal(parseDay(p,day,slug,'2026-12-06','results',now)[0].score,null);
+  assert.throws(() => requestDays(day,'invalid'));
+  assert.throws(() => parseDay(p,day,slug,day,'invalid'));
+});
 test('Rifiuta buste troncate o dati ambigui', () => {
   for (const mutate of [
     p => p.count=100, p => p.sport='tennis', p => p.date='2026-12-06',
