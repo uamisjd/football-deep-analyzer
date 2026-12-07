@@ -2,11 +2,11 @@
 name: Prova corrispondenze calendario
 on:
   workflow_dispatch:
-  push:
-    branches: ["arena/8babefcf-football-deep-analyzer"]
-    paths:
-      - "scripts/riconcilia_sportscore.py"
-      - ".github/workflows/riconcilia-sportscore.yml"
+# La sonda estesa parte sui cambiamenti pertinenti; questa si avvia solo
+# esplicitamente, per evitare una seconda raccolta automatica sovrapposta.
+concurrency:
+  group: sportscore-research-${{ github.ref }}
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:

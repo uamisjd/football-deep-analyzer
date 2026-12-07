@@ -1,0 +1,5 @@
+# Limitazione delle sonde contemporanee
+
+La modifica agli alias ha attivato sia la sonda del modello sia il vecchio audit delle corrispondenze sullo stesso push: entrambe sono in sola lettura, ma la duplicazione non era necessaria. È stato chiesto a GitHub di cancellare l'audit aggiuntivo (`47888786611`), ma l'integrazione ha risposto HTTP 403; non è stato tentato di aggirare il rifiuto. Le due azioni hanno i loro limiti e ritardi individuali e non cambiano i dati, ma non condividono un limiter tra runner.
+
+Per i run futuri la sonda estesa rimane automatica solo sui file interessati; il vecchio audit parte soltanto su richiesta esplicita, e i due workflow usano lo stesso gruppo di concorrenza per branch, senza cancellare run già in corso. La disponibilità di `workflow_dispatch` dipende dai permessi GitHub dell'integrazione (in precedenza negati); non si aumenta la frequenza o cambia IP per superare blocchi. Non è un limite globale condiviso con il browser o con eventuali altri client della fonte.
