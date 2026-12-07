@@ -8,4 +8,6 @@ Il calendario alternativo mantiene la lega scelta nella scheda del browser, anch
 
 Dopo il 503 già osservato, nel browser un errore HTTP blocca le successive richieste nella stessa scheda della sessione; timeout, rete o risposta non valida interrompono il caricamento della vista, senza proseguire sui giorni restanti. È possibile vedere risultati parziali con avviso: non indicano completezza. La sonda browser con fonte reale è stata portata a sola esecuzione esplicita ed è serializzata con le altre sonde diagnostiche; i test automatici usano risposte sintetiche. Questo non crea un limite globale fra dispositivi, schede browser o client diversi.
 
-Test locali: 1.242 Python e 11 JavaScript, Ruff e `pip check` superati. La build e i controlli di sito e browser devono essere valutati separatamente. Nessun nuovo contatto con SportScore in questa fase, nessuna modifica ai parquet, al modello o al sito pubblico.
+Anche i testi interni al calendario originale parlano ora di ultimo calcolo archiviato, anziché di «stima di oggi»: la data del calendario da sola non certifica le previsioni.
+
+Test locali: 1.242 Python e 11 JavaScript, Ruff e `pip check` superati. La build completa ha superato verifica e parità delle schede; la resa a 375 px ha superato 40.085 misure. I test browser sintetici della CI sono passati; gli altri job della stessa CI vanno valutati separatamente. Nessun nuovo contatto con SportScore in questa fase, nessuna modifica ai parquet, al modello o al sito pubblico.

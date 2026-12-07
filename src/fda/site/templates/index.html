@@ -127,12 +127,12 @@
   <span style="font-size:20px">🏖️</span>
   <div style="flex:1">
     <strong>Oggi nessuna partita in programma</strong><br>
-    <span class="mut small">È pausa per le nazionali o turno infrasettimanale vuoto. Prossima giornata: <b>{{ next_info.label }}</b> con <b>{{ next_info.count }} {{ 'partita' if next_info.count == 1 else 'partite' }}</b>{% if next_info.gap_days > 1 %} — tra {{ next_info.gap_days }} giorni{% endif %}. Le previsioni sono già disponibili nel calendario.</span>
+    <span class="mut small">È pausa per le nazionali o turno infrasettimanale vuoto. Prossima giornata: <b>{{ next_info.label }}</b> con <b>{{ next_info.count }} {{ 'partita' if next_info.count == 1 else 'partite' }}</b>{% if next_info.gap_days > 1 %} — tra {{ next_info.gap_days }} giorni{% endif %}. Le eventuali previsioni archiviate sono nel calendario originale.</span>
     <div style="margin-top:8px"><a href="{{ root }}prossime.html" style="font-weight:700">Vai a Prossime →</a>{#- L'ancora del mese esiste solo se quel mese è nel calendario compatto (30 gg): senza `next_info.anchor` il link punterebbe a un id assente e il gate delle ancore di verify_site fermerebbe il run (sosta estiva, calendario vuoto). -#}{% if next_info.anchor %} <span class="mut small">· <a href="{{ root }}prossime.html#{{ next_info.anchor }}">salta a {{ next_info.label }}</a></span>{% endif %}</div>
   </div>
 </div>
 {% elif summary.live == 0 and summary.scheduled > 0 %}
-<div style="margin:0 0 12px;padding:10px 14px;background:var(--surface);border:1px solid var(--line);border-radius:10px;color:var(--mut);font-size:12.5px">Cerchi domani? Vai a <a href="{{ root }}prossime.html"><b>Prossime</b></a> — lì c'è tutto il calendario fino a maggio, con schede e proiezioni già disponibili.</div>
+<div style="margin:0 0 12px;padding:10px 14px;background:var(--surface);border:1px solid var(--line);border-radius:10px;color:var(--mut);font-size:12.5px">Cerchi domani? Vai a <a href="{{ root }}prossime.html"><b>Prossime</b></a> — lì trovi il calendario archiviato, con le schede e le proiezioni disponibili.</div>
 {% endif %}
 {% endif %}
 
@@ -143,7 +143,7 @@
   <div style="flex:1">
     <strong>{% if next_info.is_break %}Pausa nazionali{% else %}Nessuna partita nei prossimi {{ calendar_days }} giorni{% endif %}</strong><br>
     <span class="small mut">Domani, dopodomani e i prossimi giorni non hanno partite dei 7 campionati seguiti. È normale durante le soste FIFA/UEFA.
-      Prossimo turno disponibile: <b>{{ next_info.label }}</b> con <b>{{ next_info.count }} {{ 'partita' if next_info.count == 1 else 'partite' }}</b>{% if next_info.gap_days %} (tra {{ next_info.gap_days }} {{ 'giorno' if next_info.gap_days == 1 else 'giorni' }}){% endif %}. Sotto trovi già tutto il calendario con le previsioni del modello, ricalcolate ad ogni aggiornamento.</span>
+      Prossimo turno disponibile: <b>{{ next_info.label }}</b> con <b>{{ next_info.count }} {{ 'partita' if next_info.count == 1 else 'partite' }}</b>{% if next_info.gap_days %} (tra {{ next_info.gap_days }} {{ 'giorno' if next_info.gap_days == 1 else 'giorni' }}){% endif %}. Sotto trovi il calendario archiviato e le eventuali previsioni dell’ultimo calcolo disponibile.</span>
     {% if next_info.anchor %}<div style="margin-top:8px"><a href="#{{ next_info.anchor }}" style="font-weight:700">Salta al prossimo turno ↓</a></div>{% endif %}
   </div>
 </div>
@@ -197,13 +197,13 @@
       </div>
       {% endfor %}
     </div>
-    <p class="small mut" style="margin:10px 0 0">Durante la pausa il modello ha già le previsioni compatte fino a maggio. Le schede complete arrivano a ridosso della gara.</p>
+    <p class="small mut" style="margin:10px 0 0">Le previsioni compatte sono quelle dell’ultimo calcolo disponibile. Le schede complete dipendono dai dati raccolti.</p>
   </div>
   {% endif %}
 {% endif %}
 
 {% if view_kind == 'upcoming' and days|length == 0 and (next_info is none or next_info.gap_days <= 7) %}
-<div class="card empty-state"><span class="empty-icon" aria-hidden="true">◌</span><strong>Nessuna partita nei prossimi {{ calendar_days }} giorni con scheda completa</strong><span class="mut">La scheda dettagliata arriva quando la fonte pubblica i dettagli (a ridosso della gara). Sotto c'è comunque tutto il calendario con le previsioni compatte.</span></div>
+<div class="card empty-state"><span class="empty-icon" aria-hidden="true">◌</span><strong>Nessuna partita nei prossimi {{ calendar_days }} giorni con scheda completa</strong><span class="mut">La scheda dettagliata arriva quando la fonte pubblica i dettagli (a ridosso della gara). Sotto trovi il calendario archiviato con le eventuali previsioni compatte.</span></div>
 {% endif %}
 
 <div class="match-toolbar" data-match-toolbar>
@@ -257,8 +257,8 @@
       <button type="button" class="filter-button small" data-cal-collapse>Comprimi tutto</button>
     </div>
   </div>
-  <p class="mut small" style="margin-top:8px">{{ 'Altra' if cal_total == 1 else 'Altre' }} {{ cal_total|it_num }} {{ 'partita' if cal_total == 1 else 'partite' }} in programma dopo i primi {{ calendar_days }} giorni: per ognuna c'è già
-    la previsione del modello (1X2, gol attesi, Over 2,5), ricalcolata a ogni aggiornamento.
+  <p class="mut small" style="margin-top:8px">{{ 'Altra' if cal_total == 1 else 'Altre' }} {{ cal_total|it_num }} {{ 'partita' if cal_total == 1 else 'partite' }} in programma dopo i primi {{ calendar_days }} giorni: dove disponibile è riportata
+    la previsione del modello (1X2, gol attesi, Over 2,5) dell’ultimo calcolo archiviato.
     La scheda completa — forma, classifica, assenze, meteo, precedenti — arriva quando la fonte
     pubblica i dettagli, cioè a ridosso della gara.{% if calendar_missing %}
     <strong>{{ calendar_missing|it_num }}</strong> {{ 'partita' if calendar_missing == 1 else 'partite' }} senza previsione:
@@ -269,7 +269,7 @@
 </div>
 {% for mo in calendar %}
 <details class="cal-month" id="{{ mo.id }}" data-day-group{% if loop.first %} open{% endif %}>
-  <summary>{{ mo.label }}<span class="cal-count">{{ mo.count|it_num }} {{ 'partita' if mo.count == 1 else 'partite' }}</span><span class="cal-note">stima di oggi · ricalcolata a ogni aggiornamento</span></summary>
+  <summary>{{ mo.label }}<span class="cal-count">{{ mo.count|it_num }} {{ 'partita' if mo.count == 1 else 'partite' }}</span><span class="cal-note">stima dell’ultimo calcolo archiviato</span></summary>
   <div class="cal-head" aria-hidden="true"><span>data</span><span>partita</span><span>1 · X · 2</span><span>gol att.</span><span>over 2,5</span></div>
   {% for m in mo.matches %}{{ ml.cal_row(m) }}{% endfor %}
   <p class="empty-filter" data-empty-filter hidden>Nessuna partita corrisponde ai filtri.</p>

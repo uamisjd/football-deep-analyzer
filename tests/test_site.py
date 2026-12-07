@@ -2047,8 +2047,10 @@ def test_build_indexes_calendario_entro_la_finestra_compatta(tmp_path):
     assert h.count('class="cal-row') == 2                       # solo ciò che sta fuori dai 7 giorni
     assert h.count('<details class="cal-month"') == mesi_attesi  # raggruppato per mese
     assert h.count('class="cal-nav"') == 1 and h.count('<a href="#mese-') == mesi_attesi
-    # ogni mese dice che i numeri sono la stima di oggi, non una previsione su quella gara
-    assert h.count('class="cal-note"') == mesi_attesi and "stima di oggi" in h
+    # Le previsioni conservano l'etichetta dell'ultimo calcolo, senza implicare freschezza.
+    assert h.count('class="cal-note"') == mesi_attesi
+    assert "stima dell’ultimo calcolo archiviato" in h
+    assert "stima di oggi" not in h
     # previsione in forma italiana, col preferito in grassetto e accessibile
     assert 'aria-label="1 43%, X 28%, 2 29%">43 · 28 · <b>29</b>' not in h    # il preferito è l'1
     assert 'aria-label="1 43%, X 28%, 2 29%"' in h
