@@ -77,6 +77,9 @@ try {
         failures.push({file,width,theme,type:'keyboard-skip-link'});
       if (file === 'prossime.html') {
         const search=page.locator('[data-match-search]');
+        // L'archivio non verificato è chiuso per impostazione predefinita.
+        // Aprirlo esplicitamente prima di verificare il filtro storico.
+        if (!await search.isVisible()) await page.locator('#original-calendar > summary').click();
         await search.fill('zzzz_no_team_zzzz');
         // La ricerca ha debounce 120 ms + requestAnimationFrame: osservare l'esito,
         // non fotografare il DOM prima che il filtro abbia avuto tempo di applicarsi.
