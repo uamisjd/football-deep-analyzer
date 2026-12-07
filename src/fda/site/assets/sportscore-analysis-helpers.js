@@ -1,5 +1,5 @@
 // Parser di sola lettura: non restituisce quote, loghi, distinte o dati grezzi.
-import {LEAGUES} from './sportscore-helpers.js';
+import {LEAGUES, matchStatus} from './sportscore-helpers.js';
 
 const slugPattern = /^[a-z0-9][a-z0-9-]{0,79}$/;
 const idPattern = /^[a-zA-Z0-9_-]{1,64}$/;
@@ -20,7 +20,7 @@ export function matchDetail(payload, expected, now = Date.now()) {
       m.competition_slug !== expected.league || m.home !== expected.home || m.away !== expected.away ||
       !teamName(m.home) || !teamName(m.away) || m.home === m.away ||
       !slugPattern.test(m.home_slug || '') || !slugPattern.test(m.away_slug || '') ||
-      m.home_slug === m.away_slug || m.status !== 'upcoming' || !zonedTime(m.time) ||
+      m.home_slug === m.away_slug || matchStatus(m) !== 'upcoming' || !zonedTime(m.time) ||
       !Number.isFinite(now) || Date.parse(m.time) <= now || Date.parse(m.time) !== Date.parse(expected.time)) {
     throw Error('Gara non verificabile o cambiata');
   }

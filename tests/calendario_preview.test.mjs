@@ -59,3 +59,18 @@ test('Rifiuta buste troncate o dati ambigui', () => {
     assert.throws(() => parseDay(p,day,slug,day));
   }
 });
+
+test('Non presenta rinvii, ritardi e stati sconosciuti come gare future valide', () => {
+  for (const [detail,expected] of [['Delayed','delayed'],['Postponed','postponed'],
+    ['Cancelled','cancelled'],['Suspended','suspended'],['Abandoned','suspended']]) {
+    const p=payload(); p.matches[0].status='upcoming'; p.matches[0].status_text=detail;
+    p.matches[0].home_score='3'; p.matches[0].away_score='2';
+    const row=parseDay(p,day,slug,day)[0];
+    assert.equal(row.status,expected); assert.equal(row.score,null);
+    assert.equal(parseDay(p,day,slug,day,'results',Date.parse('2026-12-06T00:00:00Z')).length,0);
+  }
+  const p=payload(); p.matches[0].status='mystery';
+  assert.equal(parseDay(p,day,slug,day)[0].status,'unverified');
+  p.matches[0].status='upcoming'; p.matches[0].status_text={unexpected:true};
+  assert.equal(parseDay(p,day,slug,day)[0].status,'unverified');
+});

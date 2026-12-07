@@ -158,7 +158,17 @@
       var checkedAt=Date.parse(calendarNotice.getAttribute('data-checked-at'));
       var refreshCalendarNotice=function(){
         var age=Date.now()-checkedAt;
-        calendarNotice.hidden=Number.isFinite(checkedAt) && age>=0 && age<=24*60*60*1000;
+        var fresh=Number.isFinite(checkedAt) && age>=0 && age<=24*60*60*1000;
+        calendarNotice.hidden=fresh;
+        var original=document.getElementById('original-calendar');
+        var state=document.getElementById('original-calendar-state');
+        var overview=document.getElementById('original-overview');
+        if(original){
+          if(!fresh && original.dataset.fresh==='1') original.open=false;
+          original.dataset.fresh=fresh?'1':'0';
+        }
+        if(state) state.textContent=fresh?'ultimo controllo disponibile':'non aggiornati: apri solo per consultazione storica';
+        if(overview) overview.hidden=!fresh;
       };
       refreshCalendarNotice();
       window.setInterval(refreshCalendarNotice, 60000);

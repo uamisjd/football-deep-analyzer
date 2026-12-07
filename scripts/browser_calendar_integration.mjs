@@ -30,7 +30,9 @@ try {
     const url=new URL(route.request().url()), day=url.searchParams.get('date');
     const matches=day===tomorrow ? [{competition_slug:url.searchParams.get('competition'),
       home:'Squadra A',away:'Squadra B',time:`${day}T12:00:00Z`,status:'upcoming',
-      url:'/football/match/example/abc/'}] : day===past ? [{competition_slug:url.searchParams.get('competition'),
+      url:'/football/match/example/abc/'}, {competition_slug:url.searchParams.get('competition'),
+      home:'Squadra R',away:'Squadra S',time:`${day}T13:00:00Z`,status:'upcoming',status_text:'Delayed',
+      url:'/football/match/example/ghi/'}] : day===past ? [{competition_slug:url.searchParams.get('competition'),
       home:'Squadra C',away:'Squadra D',time:`${day}T12:00:00Z`,status:'finished',
       home_score:2,away_score:1,odds:{home:5},url:'/football/match/example/def/'}] : [];
     await route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},
@@ -55,7 +57,10 @@ try {
   await page.getByRole('link',{name:/Consulta le prossime gare da SportScore/}).click();
   await page.waitForFunction(() => document.querySelector('#message')?.textContent.includes('Letto alle'), null, {timeout:20000});
   assert.equal(calls,9);
-  assert.equal(await page.locator('.experimental-calendar .match').count(),1);
+  assert.equal(await page.locator('.experimental-calendar .match').count(),2);
+  const delayed = page.locator('.experimental-calendar .match').filter({hasText:'Squadra R'});
+  assert.match(await delayed.innerText(), /IN RITARDO/);
+  assert.equal(await delayed.locator('a').count(),0);
   assert.ok(await page.getByRole('link',{name:'Prossime',exact:true}).count());
   assert.ok(await page.getByRole('link',{name:'Risultati',exact:true}).count());
   assert.equal(await page.locator('a[rel="dofollow"][href="https://sportscore.com/"]').count(),1);
@@ -84,7 +89,15 @@ try {
   assert.match(await page.locator('body').innerText(),/Previsioni del modello, xG, assenti e formazioni non sono ancora verificati/);
   assert.equal(await page.locator('a[rel="dofollow"][href="https://sportscore.com/"]').count(),1);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-  console.log('Calendario, risultati e scheda essenziale: browser mobile verificato con dati sintetici.');
+  await page.getByRole('link',{name:/Torna al calendario/}).click();
+  await page.waitForFunction(() => document.querySelector('#message')?.textContent.includes('Letto alle'), null, {timeout:20000});
+  await page.getByRole('button',{name:'Premier League',exact:true}).click();
+  await page.waitForFunction(() => document.querySelector('#message')?.textContent.includes('Letto alle'), null, {timeout:20000});
+  await page.goto(`${base}/index.html`);
+  await page.getByRole('link',{name:/Consulta le prossime gare da SportScore/}).click();
+  await page.waitForFunction(() => document.querySelector('#message')?.textContent.includes('Letto alle'), null, {timeout:20000});
+  assert.equal(await page.getByRole('button',{name:'Premier League',exact:true}).getAttribute('aria-pressed'),'true');
+  console.log('Calendario, risultati, ritorno alla lega e scheda essenziale: browser mobile con dati sintetici.');
   await page.close();
   const invalid = await browser.newPage();
   let invalidCalls = 0;
@@ -106,11 +119,34 @@ try {
     await route.fulfill({status:429,headers:{'Access-Control-Allow-Origin':'*'},body:''});
   });
   await blocked.goto(`${base}/analisi-sperimentale.html?${query}`);
-  await blocked.waitForFunction(() => document.querySelector('#analysis-message')?.textContent.includes('fonte ha limitato'), null, {timeout:10000});
+  await blocked.waitForFunction(() => document.querySelector('#analysis-message')?.textContent.includes('fonte non è disponibile'), null, {timeout:10000});
   await blocked.reload();
-  await blocked.waitForFunction(() => document.querySelector('#analysis-message')?.textContent.includes('fonte ha limitato'), null, {timeout:10000});
+  await blocked.waitForFunction(() => document.querySelector('#analysis-message')?.textContent.includes('fonte non è disponibile'), null, {timeout:10000});
   assert.equal(blockedCalls,1);
   await blocked.close();
+  const unavailable = await browser.newPage();
+  let unavailableCalls=0;
+  await unavailable.route('https://sportscore.com/api/v1/fixtures/**', async route => {
+    unavailableCalls++;
+    await route.fulfill({status:503,headers:{'Access-Control-Allow-Origin':'*'},body:''});
+  });
+  await unavailable.goto(`${base}/calendario-sperimentale.html`);
+  await unavailable.waitForFunction(() => document.querySelector('#message')?.textContent.includes('incompleto'), null, {timeout:10000});
+  assert.equal(unavailableCalls,1);
+  await unavailable.getByRole('button',{name:'Riprova'}).click();
+  await unavailable.waitForFunction(() => document.querySelector('#message')?.textContent.includes('non è disponibile'), null, {timeout:10000});
+  assert.equal(unavailableCalls,1);
+  await unavailable.close();
+  const malformed = await browser.newPage();
+  let malformedCalls=0;
+  await malformed.route('https://sportscore.com/api/v1/fixtures/**', async route => {
+    malformedCalls++;
+    await route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:'{}'});
+  });
+  await malformed.goto(`${base}/calendario-sperimentale.html`);
+  await malformed.waitForFunction(() => document.querySelector('#message')?.textContent.includes('incompleto'), null, {timeout:10000});
+  assert.equal(malformedCalls,1);
+  await malformed.close();
 } finally {
   await browser.close();
   await new Promise(resolve => server.close(resolve));

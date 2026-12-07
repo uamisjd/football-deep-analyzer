@@ -38,6 +38,19 @@ export function requestDays(today, mode = 'upcoming') {
   return Array.from({length: 9}, (_, i) => addDays(today, i + start));
 }
 
+// La fonte può usare "upcoming" anche per gare rinviate o sospese.
+// Le etichette sconosciute non provano che una gara sia effettivamente giocabile.
+export function matchStatus(row) {
+  if (!row || typeof row.status !== 'string' ||
+      (row.status_text != null && typeof row.status_text !== 'string')) return 'unverified';
+  const detail = `${row.status} ${row.status_text || ''}`.toLowerCase();
+  if (detail.includes('postpon')) return 'postponed';
+  if (detail.includes('delay')) return 'delayed';
+  if (detail.includes('cancel')) return 'cancelled';
+  if (detail.includes('suspend') || detail.includes('abandon')) return 'suspended';
+  return ['upcoming','live','finished'].includes(row.status) ? row.status : 'unverified';
+}
+
 function goals(value) {
   if (typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 99) return value;
   if (typeof value === 'string' && /^\d{1,2}$/.test(value)) return Number(value);
@@ -59,12 +72,13 @@ export function parseDay(data, day, slug, today, mode = 'upcoming', now = Date.n
     const localDay = italyDay(kickoff);
     const first = mode === 'results' ? addDays(today, -6) : today;
     const last = mode === 'results' ? today : addDays(today, 6);
+    const status = matchStatus(row);
     if (localDay < first || localDay > last || (mode === 'results' &&
-        (row.status !== 'finished' || !Number.isFinite(now) || kickoff.getTime() > now))) continue;
+        (status !== 'finished' || !Number.isFinite(now) || kickoff.getTime() > now))) continue;
     const homeScore = goals(row.home_score), awayScore = goals(row.away_score);
     result.push({id: row.url.split('/').filter(Boolean).at(-1), home:row.home.trim(), away:row.away.trim(),
-      kickoff:kickoff.toISOString(), localDay, status:row.status,
-      score: homeScore !== null && awayScore !== null && (row.status === 'finished' || row.status === 'live') ? `${homeScore} – ${awayScore}` : null});
+      kickoff:kickoff.toISOString(), localDay, status,
+      score: homeScore !== null && awayScore !== null && (status === 'finished' || status === 'live') ? `${homeScore} – ${awayScore}` : null});
   }
   return result;
 }

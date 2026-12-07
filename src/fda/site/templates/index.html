@@ -1,6 +1,7 @@
 {% extends "base.html" %}{% import "_matchlist.html" as ml %}
 {% block title %}{{ title }} — CalcioMetro{% endblock %}
 {% block content %}
+{% set calendar_fresh = calendar_checked_at and 0 <= (generated_at - calendar_checked_at).total_seconds() <= 86400 %}
 <div class="page-heading{% if view_kind == 'today' %} page-heading-today{% endif %}">
   <div>
     {% if view_kind == 'today' %}<span class="kicker">CENTRO PARTITE · AGGIORNATO {{ generated_at|it_utc }}</span>{% endif %}
@@ -8,7 +9,7 @@
     <p class="mut page-subtitle">{{ subtitle }}</p>
   </div>
   {% if view_kind == 'today' and summary %}
-  <div class="today-overview" aria-label="Riepilogo della giornata">
+  <div class="today-overview" id="original-overview" aria-label="Riepilogo della giornata"{% if not calendar_fresh %} hidden{% endif %}>
     <div class="overview-metric"><strong>{{ summary.matches }}</strong><span>{{ 'partita' if summary.matches == 1 else 'partite' }}</span></div>
     <div class="overview-metric"><strong>{{ summary.leagues }}</strong><span>{{ 'campionato' if summary.leagues == 1 else 'campionati' }}</span></div>
     <div class="overview-metric"><strong>{{ summary.predicted }}/{{ summary.prediction_total }}</strong><span>con modello</span></div>
@@ -18,15 +19,23 @@
 </div>
 
 {% if view_kind in ['today', 'upcoming'] %}
-<div class="card small" style="margin:0 0 16px">
-  <strong>Calendario alternativo sperimentale</strong> · <a href="{{ root }}calendario-sperimentale.html">Consulta le prossime gare da SportScore →</a>
-  <span class="mut">· Orari indicativi; non aggiorna le schede o le previsioni sottostanti.</span>
+<div class="card" style="margin:0 0 16px">
+  <strong>Partite e analisi essenziali</strong>
+  <p class="small mut" style="margin:6px 0">Calendario alternativo sperimentale: scegli il campionato e apri una gara futura per confrontare le squadre. Fonte unica, non verificata indipendentemente; orari indicativi.</p>
+  <a href="{{ root }}calendario-sperimentale.html">Consulta le prossime gare da SportScore →</a>
+  <span class="small mut">· non aggiorna le schede o le previsioni sottostanti.</span>
 </div>
 {% elif view_kind == 'results' %}
 <div class="card small" style="margin:0 0 16px">
   <strong>Risultati alternativi sperimentali</strong> · <a href="{{ root }}calendario-sperimentale.html#risultati">Consulta i risultati recenti da SportScore →</a>
   <span class="mut">· Fonte singola, risultati non verificati; non aggiorna l'archivio o le analisi sottostanti.</span>
 </div>
+{% endif %}
+
+{% if view_kind in ['today', 'upcoming'] %}
+<details id="original-calendar" class="card" data-fresh="{{ '1' if calendar_fresh else '0' }}"{% if calendar_fresh %} open{% endif %}>
+  <summary><strong>Calendario originale e analisi archiviate</strong> · <span id="original-calendar-state">{% if calendar_fresh %}ultimo controllo disponibile{% else %}non aggiornati: apri solo per consultazione storica{% endif %}</span></summary>
+  <p class="small mut">Questa sezione usa l'archivio originale. Se l'ultimo controllo è vecchio o non verificabile, le previsioni e gli orari qui sotto non sono correnti.</p>
 {% endif %}
 
 {% if view_kind == 'today' and summary %}
@@ -268,6 +277,7 @@
 {% endfor %}
 {% endif %}
 </div>
+{% if view_kind in ['today', 'upcoming'] %}</details>{% endif %}
 
 <script>
 (() => {

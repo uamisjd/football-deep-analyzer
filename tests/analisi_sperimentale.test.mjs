@@ -41,3 +41,12 @@ test('Classifica: confronto solo nello stesso gruppo e senza ambiguità', () => 
   const split=table(); split.tables=[{rows:[split.tables[0].rows[0]]},{rows:[split.tables[0].rows[1]]}];
   assert.equal(standings(split,m),null);
 });
+
+test('Non apre schede per gare rinviate o sospese anche se risultano upcoming', () => {
+  for (const status_text of ['Delayed','Postponed','Cancelled','Suspended','Abandoned']) {
+    const p=detail(); p.match.status_text=status_text;
+    assert.throws(() => matchDetail(p,expected,now));
+  }
+  const p=detail(); p.match.status_text={};
+  assert.throws(() => matchDetail(p,expected,now));
+});

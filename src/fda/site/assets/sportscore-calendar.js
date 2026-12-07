@@ -2,7 +2,14 @@ import {LEAGUES, LIMIT, addDays, blockSource, italyDay, noteRequest, parseDay, r
 
 const byId = id => document.getElementById(id);
 const leagues = byId('leagues'), matches = byId('matches'), message = byId('message');
-let selected = 0, mode = location.hash === '#risultati' && byId('risultati') ? 'results' : 'upcoming';
+function savedLeague() {
+  try { return LEAGUES.findIndex(([,slug]) => slug === sessionStorage.getItem('fda-calendar-league')); }
+  catch { return -1; }
+}
+function rememberLeague(index) {
+  try { sessionStorage.setItem('fda-calendar-league', LEAGUES[index][1]); } catch { /* nessuno storage */ }
+}
+let selected = Math.max(0,savedLeague()), mode = location.hash === '#risultati' && byId('risultati') ? 'results' : 'upcoming';
 let controller, blocked = sourceBlocked();
 const cache = new Map();
 
@@ -22,6 +29,10 @@ function formatTime(iso) {
 function statusLabel(row) {
   if (row.status === 'finished') return 'FINITA · FONTE';
   if (row.status === 'live') return 'IN CORSO · FONTE';
+  if (row.status === 'postponed') return 'RINVIATA · FONTE';
+  if (row.status === 'delayed') return 'IN RITARDO · FONTE';
+  if (row.status === 'cancelled') return 'ANNULLATA · FONTE';
+  if (row.status === 'suspended') return 'SOSPESA · FONTE';
   if (row.status === 'upcoming' && new Date(row.kickoff).getTime() > Date.now()) return 'IN PROGRAMMA';
   return 'STATO DA VERIFICARE';
 }
@@ -31,7 +42,7 @@ function paintButtons() {
     const button = element('button','league',name);
     button.type = 'button';
     button.setAttribute('aria-pressed', String(index === selected));
-    button.addEventListener('click', () => { if (selected !== index) { selected = index; load(); } });
+    button.addEventListener('click', () => { if (selected !== index) { selected = index; rememberLeague(index); load(); } });
     leagues.append(button);
   });
 }
@@ -92,7 +103,7 @@ async function load(force = false) {
   const last = view === 'results' ? today : addDays(today,6);
   byId('range').textContent = `${formatDay(first)} – ${formatDay(last)} · ora italiana`;
   blocked = blocked || sourceBlocked();
-  if (blocked) { message.textContent = 'La fonte ha limitato o rifiutato le richieste. Nessun altro tentativo in questa sessione: riprova più tardi.'; return; }
+  if (blocked) { message.textContent = 'La fonte non è disponibile o ha rifiutato la richiesta. Nessun altro tentativo in questa sessione: riprova più tardi.'; return; }
   const saved = cache.get(cacheKey);
   if (!force && saved && saved.today === today && Date.now() - saved.at < 600000) {
     render(saved.rows);
@@ -115,8 +126,7 @@ async function load(force = false) {
       const timer = setTimeout(cancel, 15000);
       try {
         const response = await fetch(`https://sportscore.com/api/v1/fixtures/?${params}`, {signal:requestController.signal, headers:{Accept:'application/json'}});
-        if ([401,403,429].includes(response.status)) { blockSource(); blocked = true; throw Error('Fonte limitata o accesso rifiutato'); }
-        if (!response.ok) throw Error(`HTTP ${response.status}`);
+        if (!response.ok) { blockSource(); blocked = true; throw Error(`HTTP ${response.status}`); }
         rows.push(...parseDay(await response.json(), day, slug, today, view));
       } finally {
         clearTimeout(timer);
@@ -125,7 +135,9 @@ async function load(force = false) {
     } catch (err) {
       if (signal.aborted) return;
       errors.push(day);
-      if (blocked) break;
+      // Una fonte indisponibile o una busta non valida arrestano il caricamento:
+      // nessuna raffica sui giorni restanti, anche per timeout o errori di rete.
+      break;
     }
   }
   if (signal.aborted) return;
@@ -139,7 +151,7 @@ async function load(force = false) {
   const time = new Intl.DateTimeFormat('it-IT',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Rome'}).format(new Date());
   const unread = errors.length + days.length - attempted;
   const text = unread
-    ? `Calendario incompleto: ${unread} giornate UTC non lette${blocked ? '; fonte limitata o accesso rifiutato' : ''}. Orari indicativi.`
+    ? `Calendario incompleto: ${unread} giornate UTC non lette; ${blocked ? 'fonte non disponibile o accesso rifiutato' : 'lettura interrotta per errore'}. Orari indicativi.`
     : `Letto alle ${time} italiane · ${rows.length} gare mostrate. L'assenza di gare non prova che la vista sia completa.`;
   message.textContent = text;
   if (!errors.length) cache.set(cacheKey,{at:Date.now(), today, rows, text});

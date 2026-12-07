@@ -48,7 +48,7 @@ try {
     await route.fulfill({status:429,headers:{'Access-Control-Allow-Origin':'*'},body:''});
   });
   await blocked.goto(`http://127.0.0.1:${server.address().port}/`);
-  await blocked.waitForFunction(() => document.querySelector('#message').textContent.includes('fonte limitata'), null, {timeout:10000});
+  await blocked.waitForFunction(() => document.querySelector('#message').textContent.includes('fonte non disponibile'), null, {timeout:10000});
   assert.match(await blocked.locator('#message').innerText(), /9 giornate UTC non lette/);
   await blocked.getByRole('button',{name:'Premier League'}).click();
   await blocked.getByRole('button',{name:'Riprova'}).click();

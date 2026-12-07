@@ -1,9 +1,10 @@
 name: Verifica accesso calendario di prova
 on:
   workflow_dispatch:
-  push:
-    branches: ["arena/8babefcf-football-deep-analyzer"]
-    paths: ["preview/calendario/**", "src/fda/site/assets/sportscore-*.js", "scripts/preview_live_browser.mjs", ".github/workflows/preview-source.yml"]
+# I test sintetici restano automatici; la sonda reale non deve ripartire a ogni modifica.
+concurrency:
+  group: sportscore-research-${{ github.ref }}
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
@@ -38,6 +39,7 @@ jobs:
       - name: Browser reale, sola lettura
         run: node scripts/preview_live_browser.mjs
   scheda-reale:
+    needs: cors
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

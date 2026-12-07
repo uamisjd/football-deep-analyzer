@@ -13,14 +13,13 @@ function el(tag, cls, text) {
 function delay(ms) { return new Promise(resolve => setTimeout(resolve,ms)); }
 async function fetchSource(path, params) {
   await delay(requestWait());
-  if (sourceBlocked()) throw Error('Fonte limitata o accesso rifiutato');
+  if (sourceBlocked()) throw Error('Fonte non disponibile o accesso rifiutato');
   noteRequest();
   const controller = new AbortController(), timer = setTimeout(() => controller.abort(),15000);
   try {
     const response = await fetch(`https://sportscore.com${path}?${new URLSearchParams(params)}`,
       {signal:controller.signal, headers:{Accept:'application/json'}, credentials:'omit', referrerPolicy:'no-referrer', redirect:'error'});
-    if ([401,403,429].includes(response.status)) { blockSource(); throw Error('Fonte limitata o accesso rifiutato'); }
-    if (!response.ok) throw Error(`HTTP ${response.status}`);
+    if (!response.ok) { blockSource(); throw Error(`HTTP ${response.status}`); }
     return await response.json();
   } finally { clearTimeout(timer); }
 }
@@ -60,14 +59,14 @@ function display(match, context) {
 }
 async function load() {
   if (!chosen) { message.textContent = 'Seleziona una partita dal calendario sperimentale: il collegamento è incompleto o non valido.'; return; }
-  if (sourceBlocked()) { message.textContent = 'La fonte ha limitato o rifiutato le richieste. Nessun altro tentativo in questa sessione.'; return; }
+  if (sourceBlocked()) { message.textContent = 'La fonte non è disponibile o ha rifiutato la richiesta. Nessun altro tentativo in questa sessione.'; return; }
   message.textContent = 'Verifica della partita nella fonte…';
   let match;
   try {
     const payload = await fetchSource('/api/widget/match/',{sport:'football',id:chosen.id});
     match = matchDetail(payload,chosen);
   } catch {
-    message.textContent = sourceBlocked() ? 'La fonte ha limitato o rifiutato le richieste. Nessun altro tentativo in questa sessione.' :
+    message.textContent = sourceBlocked() ? 'La fonte non è disponibile o ha rifiutato la richiesta. Nessun altro tentativo in questa sessione.' :
       'Partita non verificabile, cambiata o non più futura: scheda non mostrata. Torna al calendario e riprova più tardi.';
     return;
   }
@@ -87,7 +86,7 @@ async function load() {
   }
   display(match,context);
   const readAt = new Intl.DateTimeFormat('it-IT',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Rome'}).format(new Date());
-  message.textContent = sourceBlocked() ? 'Fonte limitata: confronto non disponibile. Nessun altro tentativo in questa sessione.' :
+  message.textContent = sourceBlocked() ? 'Fonte non disponibile: confronto non disponibile. Nessun altro tentativo in questa sessione.' :
     `Letto il ${readAt} (ora italiana). Dati della fonte non verificati indipendentemente.`;
   // Evita che una scheda lasciata aperta sembri aggiornata indefinitamente o oltre l'inizio.
   setTimeout(() => {

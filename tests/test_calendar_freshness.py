@@ -71,3 +71,26 @@ def test_render_hides_notice_for_recent_checks_but_keeps_timestamp(tmp_path):
     assert "refreshCalendarNotice" in html
     store.close()
 
+
+
+@pytest.mark.parametrize("age, expected_open", [(None, False), (timedelta(days=3), False),
+                                                (timedelta(hours=1), True)])
+def test_home_and_upcoming_put_unchecked_archive_behind_disclosure(tmp_path, age, expected_open):
+    from bs4 import BeautifulSoup
+
+    store = Store(tmp_path / "data")
+    if age is not None:
+        stamp = datetime.now(UTC) - age
+        store.write("source_status", pd.DataFrame([report(lg.key, stamp) for lg in leagues()]))
+    builder = SiteBuilder(store, tmp_path / "site")
+    for kind, page in [("today", "index.html"), ("upcoming", "prossime.html")]:
+        builder._render("index.html", page, title="Partite", subtitle="", days=[],
+                        view_kind=kind, summary=None, filters=[], next_info=None,
+                        calendar_days=30, calendar=[], calendar_missing=0)
+        soup = BeautifulSoup((tmp_path / "site" / page).read_text(encoding="utf-8"), "html.parser")
+        section = soup.select_one("#original-calendar")
+        assert section is not None and section.has_attr("open") == expected_open
+        if not expected_open:
+            assert "consultazione storica" in section.get_text()
+        assert soup.select_one('a[href="calendario-sperimentale.html"]') not in section.descendants
+    store.close()

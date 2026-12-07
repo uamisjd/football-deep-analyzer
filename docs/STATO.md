@@ -1,3 +1,9 @@
+## 2026-12-07 — Percorso rapido alle analisi nell'anteprima
+
+Oggi e Prossime danno maggiore evidenza alla scheda essenziale alternativa, nello stile originale. Se il calendario dell'archivio non è aggiornato o verificabile, la sua sezione è chiusa e dichiarata storica; non è eliminata e può ancora essere aperta. La scheda sperimentale non tratta ritardi e rinvii come gare normali; il browser interrompe le richieste al primo errore e conserva il campionato scelto nella sessione. Nessuna nuova richiesta a SportScore dopo il 503 precedente, nessun deploy o modifica ai dati; la CI e i controlli di build della nuova versione sono da verificare. 1.242 test Python, 11 JS, Ruff e `pip check` superati. Limiti in [docs/134](134_percorso_rapido_analisi_2026-12-07.md).
+
+---
+
 ## 2026-12-07 — Indagine sui blocchi delle leghe
 
 Riconosciute varianti di nomi in campioni confrontati anche con resoconti indipendenti, aggiunte soltanto agli alias candidati della sonda. Individuati due ritardi d'inizio reali e un rinvio confermato: restano bloccanti, senza forzare orari o archivio. Cinque risultati Ligue 1 verificati manualmente contro Reuters, non automaticamente. Nuova sonda `47888786385`: quattro leghe con due fit isolati; Premier ed Eredivisie bloccate da conflitti orari, LaLiga da coppia non riconosciuta. Una variante aggiuntiva è stata corretta localmente, ma non provata nuovamente in rete. Un audit supplementare involontario ha ricevuto HTTP 503 e la fonte non è stata ulteriormente interrogata dopo l'arresto; audit corretto per fermarsi al primo errore e sonde future serializzate ([docs/133](133_concorrenza_sonde_sportscore.md)). Suite locale finale: 1.239 test Python e 9 JS, Ruff e `pip check` riusciti. CI del run precedente `47677827865` completa e riuscita. Niente previsioni pubblicate o dati modificati. Dettagli e limiti in [docs/132](132_indagine_corrispondenze_2026-12-07.md).
