@@ -1,5 +1,5 @@
 from datetime import date
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 
 import pandas as pd
 import pytest
@@ -39,6 +39,7 @@ def test_candidate_result_does_not_modify_input():
     (53, "Brest", "Stade Brestois 29"),
     (54, "Elversberg", "SV 07 Elversberg"),
     (57, "Excelsior", "Excelsior SBV"),
+    (87, "Espanyol", "RCD Espanyol de Barcelona"),
 ])
 def test_prototype_specific_aliases(league_id, stored_name, provider_name):
     df = stored().assign(league_id=league_id, home_name=stored_name)
@@ -94,18 +95,26 @@ def test_truncated_wrong_league_or_date_are_rejected():
         rec.Reconciler(stored(), 55, "2026/2027").inspect(p, DAY, SLUG)
 
 
-def test_unauthorised_response_stops_all_requests(monkeypatch):
-    lg = leagues()[0]
-    monkeypatch.setattr(rec, "LEAGUES", {lg.name: SLUG})
-    monkeypatch.setattr(rec, "leagues", lambda: [lg])
+@pytest.mark.parametrize("error", [
+    HTTPError("https://example.invalid", 429, "limit", {}, None),
+    HTTPError("https://example.invalid", 503, "unavailable", {}, None),
+    URLError("connection failure"),
+    ValueError("malformed response"),
+])
+def test_source_error_stops_all_requests(monkeypatch, error):
+    first, second = leagues()[:2]
+    monkeypatch.setattr(rec, "LEAGUES", {first.name: SLUG, second.name: "english-premier-league"})
+    monkeypatch.setattr(rec, "leagues", lambda: [first, second])
     calls = []
     def get(*args):
         calls.append(args)
-        raise HTTPError("https://sportscore.com", 429, "limit", {}, None)
+        raise error
     monkeypatch.setattr(rec, "fetch", get)
     monkeypatch.setattr(rec.time, "sleep", lambda _: None)
-    report, failed = rec.run(stored(), DAY, 14)
+    archives = pd.concat([stored(), stored().assign(league_id=second.fotmob_id)])
+    report, failed = rec.run(archives, DAY, 14)
     assert failed and report["stopped_on_block"] and len(calls) == 1
+    assert report["leagues"][second.name]["days_ok"] == 0
 
 
 def test_missing_archive_is_not_treated_as_success(monkeypatch):

@@ -1,5 +1,5 @@
 from datetime import date
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 
 import pytest
 
@@ -53,18 +53,24 @@ def test_wrong_utc_date_and_reached_limit():
     assert counts["limit_reached"] == 1
 
 
-def test_stop_on_block_and_report_incomplete(monkeypatch):
+@pytest.mark.parametrize("error, label", [
+    (HTTPError("https://example.invalid", 429, "limited", {}, None), "HTTP 429"),
+    (HTTPError("https://example.invalid", 503, "unavailable", {}, None), "HTTP 503"),
+    (URLError("connection failure"), "URLError"),
+    (ValueError("invalid response"), "ValueError"),
+])
+def test_stop_on_block_and_report_incomplete(monkeypatch, error, label):
     calls = []
 
     def blocked(day, slug):
         calls.append((day, slug))
-        raise HTTPError("https://sportscore.com", 429, "limited", {}, None)
+        raise error
 
     monkeypatch.setattr(audit, "fetch", blocked)
     monkeypatch.setattr(audit.time, "sleep", lambda _: None)
     report, failed = audit.run(DAY, 7)
     assert failed and report["stopped_on_block"] and len(calls) == 1
-    assert report["leagues"]["Serie A"]["errors"] == ["HTTP 429 (2026-12-12)"]
+    assert report["leagues"]["Serie A"]["errors"] == [f"{label} (2026-12-12)"]
     assert report["leagues"]["Premier League"]["days_attempted"] == 0
 
 

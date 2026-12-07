@@ -121,13 +121,13 @@ def run(start: date, days: int, delay: float = 1.0) -> tuple[dict, bool]:
             except HTTPError as exc:
                 errors.append(f"HTTP {exc.code} ({day.isoformat()})")
                 failed = True
-                # No retries or IP rotation, stop immediately when blocked or limited.
-                if exc.code in (401, 403, 429):
-                    stopped = True
+                # Nessun retry: anche errori di servizio interrompono la sonda.
+                stopped = True
             except (URLError, TimeoutError, OSError, ValueError, json.JSONDecodeError) as exc:
                 # Do not echo provider response or network details into public logs.
                 errors.append(f"{type(exc).__name__} ({day.isoformat()})")
                 failed = True
+                stopped = True
         duplicates = sum(n - 1 for n in ids.values() if n > 1)
         totals["duplicate_ids"] = duplicates
         suspicious = ("limit_reached", "invalid_rows", "wrong_competition", "invalid_teams",

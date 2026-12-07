@@ -42,7 +42,7 @@ jobs:
               for error in entry['errors']:
                   print(f'::warning::{name}: {error}')
           if report['stopped_on_block']:
-              print('::warning::Fonte ha limitato o rifiutato: interrotto')
+              print('::warning::Fonte non disponibile o risposta non valida: interrotto')
           PY
           fi
           exit "$status"

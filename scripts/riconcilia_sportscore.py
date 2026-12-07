@@ -23,7 +23,7 @@ from scripts.audit_sportscore import LEAGUES, fetch, inspect_response
 # I nomi sono stati confrontati con l'archivio per le stesse leghe.
 CANDIDATE_ALIASES = {
     47: {"brighton hove albion": "Brighton & Hove Albion"},
-    87: {"ca osasuna": "Osasuna"},
+    87: {"ca osasuna": "Osasuna", "rcd espanyol de barcelona": "Espanyol"},
     53: {"rc strasbourg alsace": "Strasbourg", "havre athletic club": "Le Havre",
          "stade brestois 29": "Brest"},
     54: {"sv 07 elversberg": "SV Elversberg", "sv werder bremen": "Werder Bremen"},
@@ -155,10 +155,11 @@ def run(stored: pd.DataFrame, start: date, days: int, delay: float = 1.0) -> tup
                 totals.update(reconcile.inspect(fetch(day, slug), day, slug))
             except HTTPError as exc:
                 errors.append(f"HTTP {exc.code} ({day.isoformat()})")
-                if exc.code in (401, 403, 429):
-                    report["stopped_on_block"] = True
+                report["stopped_on_block"] = True
             except (URLError, OSError, ValueError, TypeError, KeyError) as exc:
                 errors.append(f"{type(exc).__name__} ({day.isoformat()})")
+                # Non continuare su fonte irraggiungibile o risposta non affidabile.
+                report["stopped_on_block"] = True
         if errors or attempted != days:
             failed = True
         report["leagues"][name] = {"days_ok": attempted - len(errors),

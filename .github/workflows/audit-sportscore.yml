@@ -2,15 +2,10 @@
 name: Sondaggio SportScore
 on:
   workflow_dispatch:
-  push:
-    branches: ["arena/8babefcf-football-deep-analyzer"]
-    paths:
-      - "scripts/audit_sportscore.py"
-      - ".github/workflows/audit-sportscore.yml"
 permissions:
   contents: read
 concurrency:
-  group: sportscore-audit-${{ github.ref }}
+  group: sportscore-research-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   audit:
@@ -39,7 +34,7 @@ jobs:
               for error in result['errors']:
                   print('::warning::' + league + ': ' + error)
           if report['stopped_on_block']:
-              print('::warning::Richieste interrotte per blocco o limite')
+              print('::warning::Richieste interrotte per errore o risposta non valida')
           PY
           fi
           exit "$status"
