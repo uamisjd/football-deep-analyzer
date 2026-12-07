@@ -231,3 +231,75 @@ def test_unsupported_league_fails_before_fetch(monkeypatch):
     monkeypatch.setattr(m, "Store", ReadOnly)
     report = m.run(NOW, "UNKNOWN", lambda *_: pytest.fail("network forbidden"))
     assert report["stato"] == "bloccato" and report["motivo"] == "lega_non_supportata"
+
+
+@pytest.mark.parametrize("league_key,league_id,source_name,archive_name", [
+    ("ENG1", 47, "Brighton Hove Albion", "Brighton"),
+    ("ESP1", 87, "CA Osasuna", "Osasuna"),
+    ("GER1", 54, "SV Werder Bremen", "Werder Bremen"),
+    ("NED1", 57, "SC Cambuur Leeuwarden", "Cambuur"),
+    ("NED1", 57, "FC Twente Enschede", "FC Twente"),
+    ("POR1", 61, "Nacional da Madeira", "Nacional"),
+    ("POR1", 61, "Sporting Braga", "Braga"),
+    ("POR1", 61, "CF Estrela Amadora SAD", "Estrela da Amadora"),
+    ("POR1", 61, "Viseu", "Académico Viseu"),
+])
+def test_verified_name_variants_are_scoped_to_league_and_still_check_fixture(
+    monkeypatch, league_key, league_id, source_name, archive_name
+):
+    fixtures, history = data()
+    fixtures["league_id"] = league_id
+    for column in ("home_name", "away_name"):
+        fixtures[column] = fixtures[column].replace({"Alpha": archive_name})
+    for column in ("home", "away"):
+        history[column] = history[column].replace({"Alpha": archive_name})
+    history["league_key"] = league_key
+    monkeypatch.setattr(m, "league", lambda _: SimpleNamespace(fotmob_id=league_id, teams=3))
+    f, h, _, pairs = m.prepare_archive(fixtures, history, NOW, league_key)
+    days, target = m.plan(f, h, NOW)
+    p = payloads(f, days)
+    for envelope in p.values():
+        for item in envelope["matches"]:
+            item["competition_slug"] = m.SLUGS[league_key]
+            for field in ("home", "away"):
+                if item[field] == archive_name:
+                    item[field] = source_name
+    updated, counts = m.reconcile(f, h, pairs, p, target, NOW, league_key)
+    assert counts["finali_candidati"] == 1 and len(updated) == len(h) + 1
+    # A locally mapped name never suppresses the exact UTC kickoff check.
+    p[date(2026, 12, 5)]["matches"][0]["time"] = "2026-12-05T17:00:00Z"
+    with pytest.raises(m.Unsafe, match="orario_in_conflitto"):
+        m.reconcile(f, h, pairs, p, target, NOW, league_key)
+
+
+def test_two_source_names_for_the_same_fixture_still_block(monkeypatch):
+    _, _, f, h, _, pairs, _, target, p = ready()
+    monkeypatch.setattr(m, "CANDIDATE_ALIASES", {55: {"alpha fc": "Alpha"}})
+    item = p[date(2026, 12, 5)]["matches"][0]
+    duplicate = dict(item, away="Alpha FC", url="/football/match/test/different-id/")
+    p[date(2026, 12, 5)]["matches"].append(duplicate)
+    p[date(2026, 12, 5)]["count"] += 1
+    with pytest.raises(m.Unsafe, match="gara_archivio_duplicata"):
+        m.reconcile(f, h, pairs, p, target, NOW)
+
+
+def test_aliases_do_not_cross_leagues(monkeypatch):
+    _, _, f, h, _, pairs, _, target, p = ready()
+    monkeypatch.setattr(m, "league", lambda _: SimpleNamespace(fotmob_id=87, teams=3))
+    # An alias configured only for England is not recognized in Spain.
+    monkeypatch.setattr(m, "CANDIDATE_ALIASES", {47: {"alpha fc": "Alpha"}})
+    for envelope in p.values():
+        for item in envelope["matches"]:
+            item["competition_slug"] = m.SLUGS["ESP1"]
+            if item["away"] == "Alpha":
+                item["away"] = "Alpha FC"
+    with pytest.raises(m.Unsafe, match="coppia_fonte_non_riconosciuta"):
+        m.reconcile(f, h, pairs, p, target, NOW, "ESP1")
+
+
+@pytest.mark.parametrize("detail", ["Delayed", "Postponed", "Cancelled", "Suspended", "Abandoned"])
+def test_future_target_with_non_playable_detail_fails_closed(detail):
+    _, _, f, h, _, pairs, _, target, p = ready()
+    p[date(2026, 12, 7)]["matches"][0]["status_text"] = detail
+    with pytest.raises(m.Unsafe, match="gara_rinviata_o_sospesa"):
+        m.reconcile(f, h, pairs, p, target, NOW)

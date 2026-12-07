@@ -22,10 +22,15 @@ from scripts.audit_sportscore import LEAGUES, fetch, inspect_response
 # Alias locali al prototipo: non cambiano il mapping dei modelli di produzione.
 # I nomi sono stati confrontati con l'archivio per le stesse leghe.
 CANDIDATE_ALIASES = {
+    47: {"brighton hove albion": "Brighton & Hove Albion"},
+    87: {"ca osasuna": "Osasuna"},
     53: {"rc strasbourg alsace": "Strasbourg", "havre athletic club": "Le Havre",
          "stade brestois 29": "Brest"},
-    54: {"sv 07 elversberg": "SV Elversberg"},
-    57: {"excelsior sbv": "Excelsior"},
+    54: {"sv 07 elversberg": "SV Elversberg", "sv werder bremen": "Werder Bremen"},
+    57: {"excelsior sbv": "Excelsior", "sc cambuur leeuwarden": "Cambuur",
+         "fc twente enschede": "FC Twente"},
+    61: {"nacional da madeira": "Nacional", "sporting braga": "SC Braga",
+         "cf estrela amadora sad": "Estrela da Amadora", "viseu": "Académico Viseu"},
 }
 
 

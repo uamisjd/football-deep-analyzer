@@ -7,6 +7,7 @@ on:
     paths:
       - "scripts/prova_modello_serie_a.py"
       - "scripts/prova_modello_campionati.py"
+      - "scripts/riconcilia_sportscore.py"
       - "tests/test_prova_modello_serie_a.py"
       - "tests/test_prova_modello_campionati.py"
       - ".github/workflows/prova-modello-serie-a.yml"

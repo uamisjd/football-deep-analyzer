@@ -233,6 +233,13 @@ def reconcile(fx: pd.DataFrame, hist: pd.DataFrame, pairs: dict, payloads: dict[
             if kick != aware(old.utc_kickoff):
                 raise Unsafe("orario_in_conflitto")
             status = item["status"]
+            detail = item.get("status_text")
+            # Il solo status "upcoming" non distingue una gara in programma
+            # da una rinviata/sospesa. Non convertirla in una previsione valida.
+            if isinstance(detail, str) and any(word in detail.casefold() for word in (
+                "postpon", "delay", "cancel", "suspend", "abandon"
+            )):
+                raise Unsafe("gara_rinviata_o_sospesa")
             if old.status not in ("scheduled", "finished"):
                 raise Unsafe("stato_archivio_non_valido")
             if status == "finished":

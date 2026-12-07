@@ -1,3 +1,9 @@
+## 2026-12-07 — Indagine sui blocchi delle leghe
+
+Riconosciute alcune varianti di nomi in campioni confrontati anche con resoconti indipendenti, aggiunte soltanto agli alias candidati della sonda. Individuati inoltre due ritardi d'inizio reali e un rinvio confermato: restano bloccanti, senza forzare orari o archivio. La sonda ora rifiuta anche i testi di stato noti per rinvii e sospensioni. Cinque risultati Ligue 1 verificati manualmente contro Reuters, non automaticamente. Suite locale: 1.232 test Python e 9 JS, Ruff e `pip check` riusciti. CI del run precedente `47677827865` completa e riuscita. La nuova sonda reale deve essere valutata separatamente; niente previsioni pubblicate o dati modificati. Dettagli e limiti in [docs/132](132_indagine_corrispondenze_2026-12-07.md).
+
+---
+
 ## 2026-12-06 — Diagnostica modello sette leghe
 
 Sonda isolata `47677827905`: Serie A e Ligue 1 con due fit ciascuna; le altre cinque leghe bloccate da almeno una coppia fonte non riconosciuta. 67 richieste, nessun dato o previsione pubblicata. L'esito tecnico «success» del workflow non significa successo per ogni lega. Suite locale: 1.216 Python, 9 JS, Ruff e `pip check` superati. Nessun deploy; identità e verifica indipendente ancora necessarie. Risultati e limiti in [docs/131](131_esperimento_modello_serie_a_2026-12-06.md).
