@@ -1,3 +1,9 @@
+## Scadenza delle letture sperimentali
+
+Calendario e scheda misurano la validità dall'inizio della lettura, non dall'ultima risposta. Una lettura troppo lunga viene fermata; la scheda in background è ricontrollata quando torna visibile. Test sintetici e limiti in [docs/137](137_scadenza_letture_sperimentali.md). Nessuna fonte interrogata, previsione pubblicata, archivio cambiato o deploy effettuato.
+
+---
+
 ## OpenLigaDB: Premier e sicurezza temporale
 
 Due risultati Premier coincidono retrospettivamente con Reuters e Sky; un esempio mostra che l'orario locale e la relativa etichetta di fuso possono essere incoerenti, mentre il campo UTC coincide con Sky. La data della sessione e l'orologio di sistema divergono e una risposta contiene aggiornamenti successivi al 5 dicembre: non è prova di disponibilità al 5. L'audit offline ora rifiuta osservazioni dichiarate dopo un cutoff e date fonte certamente successive alla lettura dichiarata. Non è una certificazione della data di acquisizione. Nessuna integrazione o previsione pubblicata; dettagli e precisazione del campione precedente in [docs/136](136_openligadb_premier_e_cronologia.md).

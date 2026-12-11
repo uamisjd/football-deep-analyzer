@@ -89,6 +89,14 @@ try {
   assert.match(await page.locator('body').innerText(),/Previsioni del modello, xG, assenti e formazioni non sono ancora verificati/);
   assert.equal(await page.locator('a[rel="dofollow"][href="https://sportscore.com/"]').count(),1);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  // Simula una scheda in background i cui timer non sono stati eseguiti.
+  await page.evaluate(() => {
+    const original = Date.now;
+    Date.now = () => original() + 601000;
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  assert.match(await page.locator('#analysis-message').innerText(), /Scheda scaduta/);
+  assert.equal(await page.locator('#analysis-content table').count(),0);
   const callsBeforeReturn = calls;
   await page.getByRole('link',{name:/Torna al calendario/}).click();
   await page.waitForFunction(() => document.querySelector('#message')?.textContent.includes('lettura in memoria'), null, {timeout:20000});
@@ -158,6 +166,23 @@ try {
   await malformed.waitForFunction(() => document.querySelector('#message')?.textContent.includes('incompleto'), null, {timeout:10000});
   assert.equal(malformedCalls,1);
   await malformed.close();
+  // Se una risposta arriva dopo la finestra massima non si leggono altri giorni,
+  // non si presentano i dati vecchi come appena letti e non si salva la cache.
+  const slow = await browser.newPage();
+  let slowCalls=0;
+  await slow.route('https://sportscore.com/api/v1/fixtures/**', async route => {
+    slowCalls++;
+    const url = new URL(route.request().url());
+    await slow.evaluate(() => { const original=Date.now; Date.now=() => original()+601000; });
+    await route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},
+      body:JSON.stringify({sport:'football',date:url.searchParams.get('date'),count:0,matches:[]})});
+  });
+  await slow.goto(`${base}/calendario-sperimentale.html`);
+  await slow.waitForFunction(() => document.querySelector('#message')?.textContent.includes('Calendario scaduto'), null, {timeout:10000});
+  assert.equal(slowCalls,1);
+  assert.equal(await slow.locator('.experimental-calendar .match').count(),0);
+  assert.equal(await slow.evaluate(() => Object.keys(sessionStorage).some(k => k.startsWith('fda-calendar-v1:'))),false);
+  await slow.close();
 } finally {
   await browser.close();
   await new Promise(resolve => server.close(resolve));

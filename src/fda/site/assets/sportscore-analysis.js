@@ -60,6 +60,8 @@ function display(match, context) {
 async function load() {
   if (!chosen) { message.textContent = 'Seleziona una partita dal calendario sperimentale: il collegamento è incompleto o non valido.'; return; }
   if (sourceBlocked()) { message.textContent = 'La fonte non è disponibile o ha rifiutato la richiesta. Nessun altro tentativo in questa sessione.'; return; }
+  // L'età massima parte dall'inizio della prima lettura, non dall'ultima risposta.
+  const readAt = Date.now();
   message.textContent = 'Verifica della partita nella fonte…';
   let match;
   try {
@@ -68,6 +70,10 @@ async function load() {
   } catch {
     message.textContent = sourceBlocked() ? 'La fonte non è disponibile o ha rifiutato la richiesta. Nessun altro tentativo in questa sessione.' :
       'Partita non verificabile, cambiata o non più futura: scheda non mostrata. Torna al calendario e riprova più tardi.';
+    return;
+  }
+  if (Date.now() < readAt || Date.now() - readAt >= 600000 || Date.parse(match.time) <= Date.now()) {
+    message.textContent = 'Scheda scaduta: torna al calendario per una nuova lettura.';
     return;
   }
   byId('analysis-title').textContent = `${match.home} – ${match.away}`;
@@ -80,18 +86,25 @@ async function load() {
     const payload = await fetchSource('/api/widget/standings/',{sport:'football',slug:match.league});
     context = standings(payload,match);
   } catch { /* il dettaglio resta, il confronto è dichiarato non disponibile */ }
-  if (Date.parse(match.time) <= Date.now()) {
-    message.textContent = 'Il calcio d’inizio è passato: la scheda pre-partita non è più disponibile.';
-    return;
-  }
+  let expiryTimer;
+  const checkExpiry = () => {
+    const now = Date.now();
+    if (now < readAt || now - readAt >= 600000 || Date.parse(match.time) <= now) {
+      clearTimeout(expiryTimer);
+      content.replaceChildren();
+      message.textContent = 'Scheda scaduta: torna al calendario per una nuova lettura.';
+      return false;
+    }
+    clearTimeout(expiryTimer);
+    expiryTimer = setTimeout(checkExpiry, Math.max(1, Math.min(readAt + 600000, Date.parse(match.time)) - now));
+    return true;
+  };
+  if (!checkExpiry()) return;
   display(match,context);
-  const readAt = new Intl.DateTimeFormat('it-IT',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Rome'}).format(new Date());
+  const readTime = new Intl.DateTimeFormat('it-IT',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Rome'}).format(new Date(readAt));
   message.textContent = sourceBlocked() ? 'Fonte non disponibile: confronto non disponibile. Nessun altro tentativo in questa sessione.' :
-    `Letto il ${readAt} (ora italiana). Dati della fonte non verificati indipendentemente.`;
-  // Evita che una scheda lasciata aperta sembri aggiornata indefinitamente o oltre l'inizio.
-  setTimeout(() => {
-    content.replaceChildren();
-    message.textContent = 'Scheda scaduta: torna al calendario per una nuova lettura.';
-  },Math.max(0,Math.min(600000,Date.parse(match.time)-Date.now())));
+    `Letto il ${readTime} (ora italiana). Dati della fonte non verificati indipendentemente.`;
+  // Le schede in background possono sospendere i timer: ricontrolla al ritorno.
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkExpiry(); });
 }
 load();

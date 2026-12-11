@@ -1,0 +1,7 @@
+# Scadenza prudente del calendario e della scheda sperimentali
+
+Il calendario legge più giorni in sequenza. In precedenza i dieci minuti di validità e l'orario mostrato partivano dall'ultima risposta: se il caricamento era lento, le prime righe apparivano più recenti di quanto fossero. Ora partono dall'inizio della lettura; a ogni richiesta viene ricontrollata la finestra. Se scade, cambia il giorno italiano o l'orologio va indietro, il caricamento si ferma, le righe non sono mostrate e non vengono messe in cache. Nessun aggiornamento è automatico. L'orario mostrato è quello iniziale, non la prova della data di aggiornamento della fonte.
+
+Anche la scheda sperimentale misura la scadenza dall'inizio del dettaglio, non dalla conclusione della classifica; non parte la seconda richiesta se la prima lettura è già scaduta o il calcio d'inizio è passato. Al ritorno da una scheda lasciata in background ricontrolla la scadenza e nasconde il confronto: i browser possono sospendere i timer. Nessuna nuova richiesta viene fatta in automatico.
+
+I test comprendono estremi dei dieci minuti, cambio giorno e orologio all'indietro, più scenari browser sintetici con caricamento sospeso e scheda in background. Non si certificano accuratezza, completezza o disponibilità della fonte, né l'orologio del dispositivo. Nessuna probabilità o dato d'archivio è cambiato; la modifica non ripristina i dati del modello né comporta un deploy.

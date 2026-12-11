@@ -42,11 +42,16 @@ export function requestDays(today, mode = 'upcoming') {
 // mai risposte grezze. Sopravvive alla visita della scheda partita, non alla
 // chiusura della scheda browser. Lo storage può non essere disponibile.
 const CACHE_MS = 10 * 60 * 1000;
+// L'età si misura dall'inizio della prima richiesta, non dall'ultima risposta.
+export function calendarReadingFresh(readAt, now, today) {
+  return Number.isFinite(readAt) && Number.isFinite(now) && now >= readAt &&
+    now - readAt < CACHE_MS && italyDay(new Date(now)) === today;
+}
 function calendarCacheKey(slug, mode) { return `fda-calendar-v1:${mode}:${slug}`; }
 function validCachedCalendar(data, slug, mode, today, now) {
   if (!LEAGUES.some(([,s]) => s === slug) || !['upcoming','results'].includes(mode) ||
-      !data || data.today !== today || !Number.isFinite(data.at) ||
-      data.at > now || now - data.at >= CACHE_MS || !Array.isArray(data.rows) || data.rows.length > 900) return false;
+      !data || data.today !== today || !calendarReadingFresh(data.at, now, today) ||
+      !Array.isArray(data.rows) || data.rows.length > 900) return false;
   const ids = new Set();
   const first = mode === 'results' ? addDays(today,-6) : today;
   const last = mode === 'results' ? today : addDays(today,6);

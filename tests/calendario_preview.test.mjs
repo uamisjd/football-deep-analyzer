@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {italyDay, addDays, requestDays, parseDay} from '../src/fda/site/assets/sportscore-helpers.js';
+import {italyDay, addDays, requestDays, parseDay, calendarReadingFresh} from '../src/fda/site/assets/sportscore-helpers.js';
 
 const day = '2026-12-05', slug = 'italian-serie-a';
 function payload() {
@@ -102,4 +102,14 @@ test('Cache di sessione: riusa solo righe ridotte, complete e recenti', async ()
     assert.doesNotThrow(() => saveCalendarCache(slug,'upcoming',day,rows,now));
     assert.equal(readCalendarCache(slug,'upcoming',day,now+1),null);
   } finally { delete globalThis.sessionStorage; }
+});
+
+test('Freschezza dal primo caricamento, non dall’ultima risposta', () => {
+  const start=Date.parse('2026-12-05T13:00:00Z');
+  assert.equal(calendarReadingFresh(start,start+599999,day),true);
+  assert.equal(calendarReadingFresh(start,start+600000,day),false);
+  assert.equal(calendarReadingFresh(start,start-1,day),false);
+  assert.equal(calendarReadingFresh(NaN,start,day),false);
+  const midnight=Date.parse('2026-12-05T23:00:00Z');
+  assert.equal(calendarReadingFresh(midnight-1000,midnight,day),false);
 });

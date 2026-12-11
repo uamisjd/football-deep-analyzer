@@ -1,4 +1,4 @@
-import {LEAGUES, LIMIT, addDays, blockSource, italyDay, noteRequest, parseDay, readCalendarCache, requestDays, requestWait, saveCalendarCache, sourceBlocked} from './sportscore-helpers.js';
+import {LEAGUES, LIMIT, addDays, blockSource, calendarReadingFresh, italyDay, noteRequest, parseDay, readCalendarCache, requestDays, requestWait, saveCalendarCache, sourceBlocked} from './sportscore-helpers.js';
 
 const byId = id => document.getElementById(id);
 const leagues = byId('leagues'), matches = byId('matches'), message = byId('message');
@@ -112,35 +112,39 @@ async function load(force = false) {
       clearTimeout(expiryTimer);
       if (signal.aborted) return;
       const now = Date.now();
-      if (now < readAt || now - readAt >= 600000 || italyDay(new Date(now)) !== today) {
+      if (!calendarReadingFresh(readAt, now, today)) {
         matches.replaceChildren();
         message.textContent = 'Calendario scaduto: premi Riprova per una nuova lettura. Orari e stato possono essere cambiati.';
         refreshVisible = null;
-        return;
+        return false;
       }
       render(rows);
       const futureStarts = rows.filter(row => row.status === 'upcoming' && Date.parse(row.kickoff) > now)
         .map(row => Date.parse(row.kickoff));
       const next = Math.min(readAt + 600000, ...futureStarts);
       expiryTimer = setTimeout(refresh, Math.max(1, next - now));
+      return true;
     };
     refreshVisible = refresh;
-    refresh();
+    return refresh();
   };
   const saved = !force && readCalendarCache(slug, view, today);
   if (saved) {
-    showUntilStale(saved.rows, saved.at);
+    if (!showUntilStale(saved.rows, saved.at)) return;
     const time = new Intl.DateTimeFormat('it-IT',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Rome'}).format(new Date(saved.at));
     message.textContent = `Letto alle ${time} italiane · ${saved.rows.length} gare mostrate · lettura in memoria. L'assenza di gare non prova che la vista sia completa.`;
     return;
   }
   const rows = [], errors = [];
+  // Il dato più vecchio risale almeno all'inizio del caricamento.
+  const readAt = Date.now();
   let attempted = 0;
   for (const [i,day] of days.entries()) {
     attempted++;
     message.textContent = `Lettura di ${name}: giorno ${i+1} di ${days.length}. Gli orari restano indicativi.`;
     try {
       await delay(requestWait(),signal);
+      if (!calendarReadingFresh(readAt, Date.now(), today)) throw Error('Lettura scaduta');
       if (sourceBlocked()) { blocked = true; throw Error('Fonte limitata'); }
       noteRequest();
       const params = new URLSearchParams({sport:'football',date:day,competition:slug,limit:String(LIMIT)});
@@ -165,15 +169,19 @@ async function load(force = false) {
     }
   }
   if (signal.aborted) return;
+  if (!calendarReadingFresh(readAt, Date.now(), today)) {
+    matches.replaceChildren();
+    message.textContent = 'Calendario scaduto: premi Riprova per una nuova lettura. Orari e stato possono essere cambiati.';
+    return;
+  }
   const unique = new Set(rows.map(row => row.id));
   if (unique.size !== rows.length) {
     matches.replaceChildren();
     message.textContent = 'Gare duplicate nella risposta: calendario non mostrato. Riprova più tardi.';
     return;
   }
-  const readAt = Date.now();
-  showUntilStale(rows,readAt);
-  const time = new Intl.DateTimeFormat('it-IT',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Rome'}).format(new Date());
+  if (!showUntilStale(rows,readAt)) return;
+  const time = new Intl.DateTimeFormat('it-IT',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Rome'}).format(new Date(readAt));
   const unread = errors.length + days.length - attempted;
   const text = unread
     ? `Calendario incompleto: ${unread} giornate UTC non lette; ${blocked ? 'fonte non disponibile o accesso rifiutato' : 'lettura interrotta per errore'}. Orari indicativi.`
