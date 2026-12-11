@@ -1,3 +1,9 @@
+## Trasparenza degli aggiornamenti (branch)
+
+La data in testata è ora indicata come generazione della pagina, non come freschezza dei dati; la scheda mostra subito quando è stata salvata la stima. Metodologia, metadati e Stato fonti distinguono pianificazione, riuscita e fotografia pubblicata, che non può mostrare i guasti avvenuti dopo il deploy. L'avviso del calendario non nasconde più, anche senza JavaScript, un controllo datato nel futuro. Nessun nuovo accesso alle fonti, modifica dello storico o deploy: FotMob e le previsioni correnti restano da ripristinare. Dettagli in [docs/140](140_trasparenza_aggiornamenti.md).
+
+---
+
 ## Ricerca concreta per sbloccare le fonti
 
 SportScore resta il percorso più vicino: v1 è nella specifica pubblica, ma le condizioni d'uso restano da chiarire e un nome ambiguo può indicare un'altra squadra. Aggiunto audit mirato offline con ID e slug espliciti, senza raccolta o collegamento al modello. Football Charts limita il sito pubblico sul piano gratuito; LiveScore MCP vieta la raccolta automatizzata nel README. [Confronto e limiti](139_ricerca_sblocco_fonti.md). Nessun provider attivato in produzione.

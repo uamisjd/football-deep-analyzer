@@ -11,7 +11,7 @@
 <meta property="og:site_name" content="CalcioMetro">
 <meta property="og:url" content="{{ canonical }}">
 <meta property="og:title" content="{% block og_title %}{{ page_title if page_title is defined and page_title else 'CalcioMetro' }}{% endblock %}">
-<meta property="og:description" content="{% block og_description %}{{ page_description if page_description is defined and page_description else 'Previsioni calibrate e analisi pre/post partita in italiano, aggiornate 5 volte al giorno.' }}{% endblock %}">
+<meta property="og:description" content="{% block og_description %}{{ page_description if page_description is defined and page_description else 'Analisi calcistiche e previsioni pre/post partita in italiano. Controlla la data dei dati disponibili.' }}{% endblock %}">
 <meta name="twitter:card" content="summary">
 {% block head_extra %}{% endblock %}
 {% if json_ld is defined and json_ld %}<script type="application/ld+json">{{ json_ld|safe }}</script>{% endif %}
@@ -89,7 +89,7 @@
         <a href="{{ root }}stato.html"{% if section == 'stato' %} aria-current="page"{% endif %}>Stato fonti</a>
         <a href="{{ root }}info.html"{% if section == 'info' %} aria-current="page"{% endif %}>Info</a>
       </nav>
-      <span class="updated"><span class="ver">v2</span> · aggiornato <time datetime="{{ generated_at.isoformat() }}">{{ generated_at|it_utc }}</time> (ora italiana)</span>
+      <span class="updated"><span class="ver">v2</span> · pagina generata <time datetime="{{ generated_at.isoformat() }}">{{ generated_at|it_utc }}</time> (ora italiana)</span>
       <button id="themeToggle" type="button" aria-label="Cambia tema" title="Chiaro / scuro" style="margin-left:8px;width:36px;height:36px;border-radius:9px;border:1px solid var(--line2);background:var(--surface2);color:var(--mut);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:15px;line-height:1">◐</button>
     </div>
   </div>
@@ -101,7 +101,7 @@
     <a href="{{ root }}stato.html">Stato delle fonti</a>
   </div>
   <div id="calendarNotice" class="stale-notice"
-       data-checked-at="{{ calendar_checked_at.isoformat() if calendar_checked_at else '' }}"{% if calendar_checked_at and (generated_at - calendar_checked_at).total_seconds() <= 86400 %} hidden{% endif %}>
+       data-checked-at="{{ calendar_checked_at.isoformat() if calendar_checked_at else '' }}"{% if calendar_checked_at and 0 <= (generated_at - calendar_checked_at).total_seconds() <= 86400 %} hidden{% endif %}>
     <b>Calendari da verificare.</b> L'ultimo controllo disponibile per tutti i campionati è vecchio o non verificabile.
     Date e orari potrebbero essere cambiati: controllali prima di usarli.
     <a href="{{ root }}stato.html">Stato delle fonti</a>

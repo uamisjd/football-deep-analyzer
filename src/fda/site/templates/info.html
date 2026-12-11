@@ -3,7 +3,7 @@
 {% block content %}
 <p class="crumb"><a href="{{ root }}index.html">Oggi</a> · Metodologia</p>
 <h1>Come funziona <span class="mut2">CalcioMetro</span></h1>
-<p class="mut" style="font-size:17px;max-width:760px">Questo portale stima probabilità, analisi e proiezioni con un modello probabilistico su dati reali e gratuiti, aggiornato automaticamente 5 volte al giorno. Qui trovi metodo, fonti e come leggere i numeri.</p>
+<p class="mut" style="font-size:17px;max-width:760px">Questo portale presenta probabilità, analisi e proiezioni basate sui dati disponibili. Gli aggiornamenti sono programmati, ma possono interrompersi: verifica sempre la data dei dati e lo stato delle fonti. Qui trovi metodo, fonti e come leggere i numeri.</p>
 
 <div class="grid">
   <div class="card">
@@ -51,13 +51,13 @@
     <i>fuori</i> dal sito, come metro di confronto esterno per sapere quanto il modello dista dal
     mercato: non entrano nella previsione e non compaiono in nessuna pagina. Decisione editoriale
     del 19 settembre 2026.</p>
-    <p style="margin-top:12px" class="small mut">Ogni dato è salvato con la sua fonte (<code>source_status</code>); quando una fonte non ha ancora pubblicato qualcosa, la pagina mostra un segnaposto onesto («da definire», «previsione a ridosso della gara», «Nessun indisponibile segnalato nella distinta pubblicata») — mai valori inventati. Stato live in <a href="stato.html">Stato fonti</a> (tabelle, righe, KB, completezza schede: Presente/Atteso/Mancante). Costo zero, nessuna API a pagamento (regola E).</p>
+    <p style="margin-top:12px" class="small mut">Ogni dato è salvato con la sua fonte (<code>source_status</code>); quando una fonte non ha ancora pubblicato qualcosa, la pagina mostra un segnaposto onesto («da definire», «previsione a ridosso della gara», «Nessun indisponibile segnalato nella distinta pubblicata») — mai valori inventati. Fotografia pubblicata in <a href="stato.html">Stato fonti</a> (tabelle, righe, KB, completezza schede: Presente/Atteso/Mancante). Costo zero, nessuna API a pagamento (regola E).</p>
   </div>
 </div>
 
 <div class="card">
   <h2>Come si aggiorna</h2>
-  <p>Un run automatico esegue <code>collect → calibrate → predict → backtest → simulate → build</code> <b>5 volte al giorno</b> (06:00, 12:00, 16:00, 20:00, 23:30 ora italiana). Ad ogni run si aggiornano calendario, classifiche, previsioni (una riga per partita, chiave <code>(match_id,model)</code>), proiezioni di stagione, contenuti e metriche di accuratezza. Nessun aggiornamento manuale richiesto. Crescita dati ~550 kB/run (~11% di <code>data/processed</code>).</p>
+  <p>La procedura <code>collect → calibrate → predict → backtest → simulate → build</code> è programmata <b>cinque volte al giorno</b>. La pianificazione non garantisce l'avvio puntuale né il successo: un problema alle fonti o ai controlli può fermare la pubblicazione, lasciando online dati precedenti. <a href="stato.html">Stato fonti</a> mostra solo la fotografia inclusa nell'ultima versione pubblicata, non eventuali errori successivi. Controlla le date e verifica sempre orari e informazioni prima di usarli.</p>
 </div>
 
 <div class="card">

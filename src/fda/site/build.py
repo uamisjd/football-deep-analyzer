@@ -875,7 +875,7 @@ class SiteBuilder:
         self._render("index.html", "index.html", title=f"Partite di oggi — {day_label(today_local)}",
                      subtitle="Il quadro della giornata, poi il dettaglio verificabile di ogni partita.",
                      page_title=f"Partite di oggi — {day_label(today_local)} · CalcioMetro",
-                     page_description="Tutte le partite di oggi con analisi pre-partita, previsioni Dixon-Coles+Elo, forma, indisponibili, arbitro e meteo. Aggiornato 5 volte al giorno.",
+                     page_description="Analisi pre-partita, previsioni Dixon-Coles+Elo e dati disponibili: controlla la data dell'ultimo aggiornamento.",
                      days=self._group_by_day(today_rows), view_kind="today",
                      summary=self._today_summary(today_rows), filters=self._list_filters(today_rows),
                      next_info=next_after_today, today_local=today_local,
