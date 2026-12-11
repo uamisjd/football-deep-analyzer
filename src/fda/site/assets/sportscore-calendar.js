@@ -1,4 +1,4 @@
-import {LEAGUES, LIMIT, addDays, blockSource, italyDay, noteRequest, parseDay, requestDays, requestWait, sourceBlocked} from './sportscore-helpers.js';
+import {LEAGUES, LIMIT, addDays, blockSource, italyDay, noteRequest, parseDay, readCalendarCache, requestDays, requestWait, saveCalendarCache, sourceBlocked} from './sportscore-helpers.js';
 
 const byId = id => document.getElementById(id);
 const leagues = byId('leagues'), matches = byId('matches'), message = byId('message');
@@ -10,8 +10,7 @@ function rememberLeague(index) {
   try { sessionStorage.setItem('fda-calendar-league', LEAGUES[index][1]); } catch { /* nessuno storage */ }
 }
 let selected = Math.max(0,savedLeague()), mode = location.hash === '#risultati' && byId('risultati') ? 'results' : 'upcoming';
-let controller, blocked = sourceBlocked();
-const cache = new Map();
+let controller, expiryTimer, refreshVisible, blocked = sourceBlocked();
 
 function element(tag, cls, text) {
   const node = document.createElement(tag);
@@ -90,10 +89,12 @@ function delay(ms, signal) {
 }
 async function load(force = false) {
   controller?.abort();
+  clearTimeout(expiryTimer);
+  refreshVisible = null;
   controller = new AbortController();
   const {signal} = controller;
   const [name,slug] = LEAGUES[selected], today = italyDay(new Date()), view = mode;
-  const days = requestDays(today, view), cacheKey = `${view}:${slug}`;
+  const days = requestDays(today, view);
   paintButtons(); matches.replaceChildren();
   for (const button of document.querySelectorAll('[data-calendar-mode]')) {
     button.setAttribute('aria-pressed', String(button.dataset.calendarMode === view));
@@ -104,10 +105,33 @@ async function load(force = false) {
   byId('range').textContent = `${formatDay(first)} – ${formatDay(last)} · ora italiana`;
   blocked = blocked || sourceBlocked();
   if (blocked) { message.textContent = 'La fonte non è disponibile o ha rifiutato la richiesta. Nessun altro tentativo in questa sessione: riprova più tardi.'; return; }
-  const saved = cache.get(cacheKey);
-  if (!force && saved && saved.today === today && Date.now() - saved.at < 600000) {
-    render(saved.rows);
-    message.textContent = saved.text + ' · lettura in memoria';
+  // Niente richieste automatiche: quando i dati scadono chiediamo una nuova
+  // lettura; al calcio d'inizio rimuoviamo subito il link pre-gara.
+  const showUntilStale = (rows, readAt) => {
+    const refresh = () => {
+      clearTimeout(expiryTimer);
+      if (signal.aborted) return;
+      const now = Date.now();
+      if (now < readAt || now - readAt >= 600000 || italyDay(new Date(now)) !== today) {
+        matches.replaceChildren();
+        message.textContent = 'Calendario scaduto: premi Riprova per una nuova lettura. Orari e stato possono essere cambiati.';
+        refreshVisible = null;
+        return;
+      }
+      render(rows);
+      const futureStarts = rows.filter(row => row.status === 'upcoming' && Date.parse(row.kickoff) > now)
+        .map(row => Date.parse(row.kickoff));
+      const next = Math.min(readAt + 600000, ...futureStarts);
+      expiryTimer = setTimeout(refresh, Math.max(1, next - now));
+    };
+    refreshVisible = refresh;
+    refresh();
+  };
+  const saved = !force && readCalendarCache(slug, view, today);
+  if (saved) {
+    showUntilStale(saved.rows, saved.at);
+    const time = new Intl.DateTimeFormat('it-IT',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Rome'}).format(new Date(saved.at));
+    message.textContent = `Letto alle ${time} italiane · ${saved.rows.length} gare mostrate · lettura in memoria. L'assenza di gare non prova che la vista sia completa.`;
     return;
   }
   const rows = [], errors = [];
@@ -147,14 +171,15 @@ async function load(force = false) {
     message.textContent = 'Gare duplicate nella risposta: calendario non mostrato. Riprova più tardi.';
     return;
   }
-  render(rows);
+  const readAt = Date.now();
+  showUntilStale(rows,readAt);
   const time = new Intl.DateTimeFormat('it-IT',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Rome'}).format(new Date());
   const unread = errors.length + days.length - attempted;
   const text = unread
     ? `Calendario incompleto: ${unread} giornate UTC non lette; ${blocked ? 'fonte non disponibile o accesso rifiutato' : 'lettura interrotta per errore'}. Orari indicativi.`
     : `Letto alle ${time} italiane · ${rows.length} gare mostrate. L'assenza di gare non prova che la vista sia completa.`;
   message.textContent = text;
-  if (!errors.length) cache.set(cacheKey,{at:Date.now(), today, rows, text});
+  if (!errors.length) saveCalendarCache(slug, view, today, rows, readAt);
 }
 for (const button of document.querySelectorAll('[data-calendar-mode]')) {
   button.addEventListener('click', () => {
@@ -162,5 +187,6 @@ for (const button of document.querySelectorAll('[data-calendar-mode]')) {
     if (['upcoming','results'].includes(next) && next !== mode) { mode = next; load(); }
   });
 }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshVisible?.(); });
 byId('refresh').addEventListener('click', () => load(true));
 load();

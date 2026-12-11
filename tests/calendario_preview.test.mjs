@@ -74,3 +74,32 @@ test('Non presenta rinvii, ritardi e stati sconosciuti come gare future valide',
   p.matches[0].status='upcoming'; p.matches[0].status_text={unexpected:true};
   assert.equal(parseDay(p,day,slug,day)[0].status,'unverified');
 });
+
+test('Cache di sessione: riusa solo righe ridotte, complete e recenti', async () => {
+  const {readCalendarCache, saveCalendarCache} = await import('../src/fda/site/assets/sportscore-helpers.js');
+  const values = new Map();
+  globalThis.sessionStorage = {getItem:k => values.get(k) ?? null, setItem:(k,v) => values.set(k,v)};
+  try {
+    const now=Date.parse('2026-12-05T13:00:00Z');
+    const rows=parseDay(payload(),day,slug,day);
+    rows[0].odds='non memorizzare';
+    saveCalendarCache(slug,'upcoming',day,rows,now);
+    const cached=readCalendarCache(slug,'upcoming',day,now+599999);
+    assert.equal(cached.rows.length,1);
+    assert.ok(!('odds' in cached.rows[0]));
+    assert.equal(readCalendarCache(slug,'upcoming',day,now+600000),null);
+    assert.equal(readCalendarCache(slug,'upcoming',day,now-1),null);
+    assert.equal(readCalendarCache(slug,'upcoming','2026-12-06',now+1),null);
+    assert.equal(readCalendarCache(slug,'results',day,now+1),null);
+    const key=`fda-calendar-v1:upcoming:${slug}`;
+    const tampered=JSON.parse(values.get(key));
+    tampered.rows[0].kickoff='non una data';
+    values.set(key,JSON.stringify(tampered));
+    assert.equal(readCalendarCache(slug,'upcoming',day,now+1),null);
+    values.set(key,'{');
+    assert.equal(readCalendarCache(slug,'upcoming',day,now+1),null);
+    globalThis.sessionStorage = {getItem() { throw Error('storage bloccato'); }, setItem() { throw Error('storage bloccato'); }};
+    assert.doesNotThrow(() => saveCalendarCache(slug,'upcoming',day,rows,now));
+    assert.equal(readCalendarCache(slug,'upcoming',day,now+1),null);
+  } finally { delete globalThis.sessionStorage; }
+});

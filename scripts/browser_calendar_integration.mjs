@@ -89,15 +89,26 @@ try {
   assert.match(await page.locator('body').innerText(),/Previsioni del modello, xG, assenti e formazioni non sono ancora verificati/);
   assert.equal(await page.locator('a[rel="dofollow"][href="https://sportscore.com/"]').count(),1);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  const callsBeforeReturn = calls;
   await page.getByRole('link',{name:/Torna al calendario/}).click();
-  await page.waitForFunction(() => document.querySelector('#message')?.textContent.includes('Letto alle'), null, {timeout:20000});
+  await page.waitForFunction(() => document.querySelector('#message')?.textContent.includes('lettura in memoria'), null, {timeout:20000});
+  assert.equal(calls,callsBeforeReturn, 'il ritorno alla lista non deve richiedere di nuovo i nove giorni');
   await page.getByRole('button',{name:'Premier League',exact:true}).click();
   await page.waitForFunction(() => document.querySelector('#message')?.textContent.includes('Letto alle'), null, {timeout:20000});
   await page.goto(`${base}/index.html`);
   await page.getByRole('link',{name:/Consulta le prossime gare da SportScore/}).click();
   await page.waitForFunction(() => document.querySelector('#message')?.textContent.includes('Letto alle'), null, {timeout:20000});
   assert.equal(await page.getByRole('button',{name:'Premier League',exact:true}).getAttribute('aria-pressed'),'true');
-  console.log('Calendario, risultati, ritorno alla lega e scheda essenziale: browser mobile con dati sintetici.');
+  const beforeExpiry = calls;
+  await page.evaluate(() => {
+    const original = Date.now;
+    Date.now = () => original() + 601000;
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  assert.match(await page.locator('#message').innerText(), /Calendario scaduto/);
+  assert.equal(await page.locator('.experimental-calendar .match').count(),0);
+  assert.equal(calls,beforeExpiry, 'la scadenza non deve interrogare automaticamente la fonte');
+  console.log('Calendario, risultati, ritorno alla lega, scadenza e scheda essenziale: browser mobile con dati sintetici.');
   await page.close();
   const invalid = await browser.newPage();
   let invalidCalls = 0;

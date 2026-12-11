@@ -11,3 +11,9 @@ Dopo il 503 già osservato, nel browser un errore HTTP blocca le successive rich
 Anche i testi interni al calendario originale parlano ora di ultimo calcolo archiviato, anziché di «stima di oggi»: la data del calendario da sola non certifica le previsioni.
 
 Test locali: 1.242 Python e 11 JavaScript, Ruff e `pip check` superati. La build completa ha superato verifica e parità delle schede; la resa a 375 px ha superato 40.085 misure. I test browser sintetici della CI sono passati; gli altri job della stessa CI vanno valutati separatamente. Nessun nuovo contatto con SportScore in questa fase, nessuna modifica ai parquet, al modello o al sito pubblico.
+
+## Navigazione più rapida e scadenza esplicita
+
+La vista del calendario conserva nella sessione della scheda del browser soltanto le righe minime di una lettura completa, per al massimo dieci minuti. Tornando dall'analisi o riaprendo il calendario nella stessa scheda non ripete le nove richieste; «Riprova» forza invece una nuova lettura. I dati memorizzati sono controllati per lega, vista, giorno, età, struttura e duplicati. Errori e risposte parziali non sono messi in cache. Se lo storage non è disponibile, la vista continua senza cache.
+
+La lista lasciata aperta scade esplicitamente dopo dieci minuti, al cambio di giorno italiano o se l'orologio torna indietro; l'utente deve richiedere una nuova lettura, senza richieste automatiche. Al calcio d'inizio la riga viene ridisegnata e non offre più il link pre-gara. Lo stesso controllo è ripetuto quando la pagina torna visibile. Non cambiano i limiti della fonte singola e non si tratta di verifica indipendente, ripristino dell'archivio o autorizzazione al deploy.

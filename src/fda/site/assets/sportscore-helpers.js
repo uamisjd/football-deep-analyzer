@@ -38,6 +38,47 @@ export function requestDays(today, mode = 'upcoming') {
   return Array.from({length: 9}, (_, i) => addDays(today, i + start));
 }
 
+// Breve cache privata della scheda del browser: soltanto righe già ridotte,
+// mai risposte grezze. Sopravvive alla visita della scheda partita, non alla
+// chiusura della scheda browser. Lo storage può non essere disponibile.
+const CACHE_MS = 10 * 60 * 1000;
+function calendarCacheKey(slug, mode) { return `fda-calendar-v1:${mode}:${slug}`; }
+function validCachedCalendar(data, slug, mode, today, now) {
+  if (!LEAGUES.some(([,s]) => s === slug) || !['upcoming','results'].includes(mode) ||
+      !data || data.today !== today || !Number.isFinite(data.at) ||
+      data.at > now || now - data.at >= CACHE_MS || !Array.isArray(data.rows) || data.rows.length > 900) return false;
+  const ids = new Set();
+  const first = mode === 'results' ? addDays(today,-6) : today;
+  const last = mode === 'results' ? today : addDays(today,6);
+  for (const row of data.rows) {
+    if (!row || typeof row.id !== 'string' || !/^[a-zA-Z0-9_-]{1,64}$/.test(row.id) || ids.has(row.id) ||
+        typeof row.home !== 'string' || !row.home.trim() || row.home.length > 200 ||
+        typeof row.away !== 'string' || !row.away.trim() || row.away.length > 200 ||
+        row.home.trim().toLowerCase() === row.away.trim().toLowerCase() ||
+        typeof row.kickoff !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(row.kickoff) ||
+        !Number.isFinite(Date.parse(row.kickoff)) || italyDay(new Date(row.kickoff)) !== row.localDay ||
+        row.localDay < first || row.localDay > last ||
+        !['upcoming','live','finished','postponed','delayed','cancelled','suspended','unverified'].includes(row.status) ||
+        (row.score !== null && (typeof row.score !== 'string' || !/^\d{1,2} – \d{1,2}$/.test(row.score) ||
+          !['finished','live'].includes(row.status))) ||
+        (mode === 'results' && (row.status !== 'finished' || Date.parse(row.kickoff) > now))) return false;
+    ids.add(row.id);
+  }
+  return true;
+}
+export function readCalendarCache(slug, mode, today, now = Date.now()) {
+  try {
+    const data = JSON.parse(readSession(calendarCacheKey(slug, mode)) || 'null');
+    return validCachedCalendar(data, slug, mode, today, now) ? data : null;
+  } catch { return null; }
+}
+export function saveCalendarCache(slug, mode, today, rows, now = Date.now()) {
+  // Copia solo i campi strettamente necessari, anche se il chiamante ne passa altri.
+  const data = {today, at:now, rows:rows.map(({id,home,away,kickoff,localDay,status,score}) =>
+    ({id,home,away,kickoff,localDay,status,score}))};
+  if (validCachedCalendar(data, slug, mode, today, now)) writeSession(calendarCacheKey(slug, mode), JSON.stringify(data));
+}
+
 // La fonte può usare "upcoming" anche per gare rinviate o sospese.
 // Le etichette sconosciute non provano che una gara sia effettivamente giocabile.
 export function matchStatus(row) {
