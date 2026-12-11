@@ -201,6 +201,8 @@ def test_skip_predict_still_guards_every_published_league(monkeypatch, case, all
 
     built, calculated = [], []
     monkeypatch.setattr(store_mod, "Store", PredictionsStore)
+    # Questo scenario sintetico rappresenta un sito con due leghe pubblicate.
+    monkeypatch.setattr(cli_mod, "leagues", lambda *args: [league("ITA1"), league("ENG1")])
     monkeypatch.setattr(cli_mod, "collect_cmd", lambda **kwargs: None)
     monkeypatch.setattr(cli_mod, "predict_cmd", lambda **kwargs: calculated.append(True))
     monkeypatch.setattr(cli_mod, "build_cmd", lambda: built.append(True))

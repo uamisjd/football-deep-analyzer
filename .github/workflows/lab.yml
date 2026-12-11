@@ -60,6 +60,10 @@ jobs:
       - name: Laboratorio walk-forward sullo storico salvato
         env:
           PYTHONUNBUFFERED: "1"
+          STEP: ${{ inputs.step_days || '90' }}
+          MIN: ${{ inputs.min_train || '800' }}
+          CANDS: ${{ inputs.candidates || '' }}
+          LEAGUES: ${{ inputs.league_keys || '' }}
         run: |
           set -euo pipefail
           HIST=data/processed/history.parquet
@@ -68,25 +72,26 @@ jobs:
             echo "Laboratorio saltato (nessun numero inventato: servono partite reali)."
             exit 0
           fi
-          STEP="${{ github.event.inputs.step_days || '90' }}"
-          MIN="${{ github.event.inputs.min_train || '800' }}"
-          CANDS="${{ github.event.inputs.candidates || '' }}"
-          LEAGUES="${{ github.event.inputs.league_keys || '' }}"
+          read -r -a LEAGUE_ARGS <<< "$LEAGUES"
+          for league in "${LEAGUE_ARGS[@]}"; do
+            [[ "$league" =~ ^[A-Z0-9]+$ ]] || { echo "chiave campionato non valida" >&2; exit 1; }
+          done
           # Nota: CANDS contiene spazi ("dc_elo_prod dc_elo_tilt ..."): va quotato come singolo argomento,
           # altrimenti Typer prende solo il primo token e gli altri finiscono in league_keys.
-          # LEAGUES invece è intenzionalmente non quotato: sono chiavi posizionali.
-          # shellcheck disable=SC2086
+          # LEAGUES è diviso in un array, senza espansione di glob o codice shell.
           if [ -n "$CANDS" ]; then
-            fda lab $LEAGUES --history "$HIST" --step-days "$STEP" --min-train "$MIN" --candidates "$CANDS" --save \
+            fda lab "${LEAGUE_ARGS[@]}" --history "$HIST" --step-days "$STEP" --min-train "$MIN" --candidates "$CANDS" --save \
               2>&1 | tee lab.log | tail -140
           else
-            fda lab $LEAGUES --history "$HIST" --step-days "$STEP" --min-train "$MIN" --save \
+            fda lab "${LEAGUE_ARGS[@]}" --history "$HIST" --step-days "$STEP" --min-train "$MIN" --save \
               2>&1 | tee lab.log | tail -140
           fi
 
       - name: ξ per lega (walk-forward sulla griglia, ΔRPS appaiato)
         env:
           PYTHONUNBUFFERED: "1"
+          STEP: ${{ inputs.step_days || '90' }}
+          MIN: ${{ inputs.min_train || '800' }}
         run: |
           set -euo pipefail
           HIST=data/processed/history.parquet
@@ -94,8 +99,6 @@ jobs:
             echo "history.parquet assente: esperimento ξ saltato (nessun numero inventato)."
             exit 0
           fi
-          STEP="${{ github.event.inputs.step_days || '90' }}"
-          MIN="${{ github.event.inputs.min_train || '800' }}"
           fda lab-xi --history "$HIST" --step-days "$STEP" --min-train "$MIN" --save \
             2>&1 | tee lab-xi.log | tail -60
 
@@ -124,6 +127,8 @@ jobs:
           if-no-files-found: ignore
 
       - name: Commit del riepilogo del laboratorio
+        env:
+          FDA_BRANCH: ${{ github.ref_name }}
         run: |
           if [ ! -f data/processed/model_lab.parquet ] && [ ! -f data/processed/xi_league.parquet ] \
              && [ ! -f data/processed/source_probe.parquet ]; then
@@ -146,9 +151,9 @@ jobs:
           git commit -m "lab: confronto modelli e ξ per lega $(date -u +'%Y-%m-%d %H:%M') UTC [skip ci]"
           pushed=false
           for attempt in 1 2 3; do
-            git fetch origin "${{ github.ref_name }}"
-            git rebase "origin/${{ github.ref_name }}"
-            if git push origin "HEAD:${{ github.ref_name }}"; then
+            git fetch origin "$FDA_BRANCH"
+            git rebase "origin/$FDA_BRANCH"
+            if git push origin "HEAD:$FDA_BRANCH"; then
               pushed=true
               break
             fi

@@ -167,15 +167,18 @@ jobs:
         id: fotografia
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FDA_FORZA_COMMIT: ${{ inputs.forza_commit }}
+          FDA_REPO: ${{ github.repository }}
+          FDA_BRANCH: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          if [ "${{ github.event.inputs.forza_commit }}" = "true" ]; then
+          if [ "$FDA_FORZA_COMMIT" = "true" ]; then
             echo "commit forzato dal dispatch: si salva la fotografia comunque" >&2
             echo "commit=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           python -m scripts.fotografia_dati \
-            --repo "${{ github.repository }}" --ramo "${{ github.ref_name }}" \
+            --repo "$FDA_REPO" --ramo "$FDA_BRANCH" \
             >> "$GITHUB_OUTPUT" 2> fotografia.log || echo "commit=true" >> "$GITHUB_OUTPUT"
           cat fotografia.log
 

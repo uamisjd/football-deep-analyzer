@@ -45,6 +45,11 @@ def prediction_problems(fixtures: pd.DataFrame, predictions: pd.DataFrame,
     if fixtures.empty or not fcols.issubset(fixtures.columns):
         return {"calendario_non_verificabile": 1}
     relevant = fixtures[fixtures.league_id.isin([lg.fotmob_id for lg in selected])]
+    # Una lega completamente assente non è equivalente a una stagione conclusa.
+    # Il solo numero di righe non certifica comunque freschezza o completezza.
+    missing_leagues = {lg.fotmob_id for lg in selected} - set(relevant.league_id.dropna())
+    if missing_leagues:
+        problems["campionato_assente"] = len(missing_leagues)
     scheduled = relevant[relevant.status.eq("scheduled")]
     if scheduled.match_id.isna().any() or scheduled.match_id.duplicated().any():
         return {"id_gara_non_valido": 1}

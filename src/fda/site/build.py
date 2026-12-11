@@ -943,7 +943,11 @@ class SiteBuilder:
         # pulisci campi vuoti per validatore
         if not data["location"]["address"]:
             data["location"].pop("address", None)
-        return json.dumps(data, ensure_ascii=False)
+        # JSON valido non è automaticamente sicuro dentro un elemento <script>:
+        # un nome proveniente dalla fonte potrebbe contenere `</script>` e
+        # terminare il blocco HTML. Le escape JSON preservano i valori originali.
+        return (json.dumps(data, ensure_ascii=False)
+                .replace("&", "\\u0026").replace("<", "\\u003c").replace(">", "\\u003e"))
 
 
     def build_match_pages(self, match_ids: set[int]) -> set[int]:

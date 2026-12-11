@@ -41,11 +41,15 @@ jobs:
       - name: Scarica lo storico Understat
         env:
           PYTHONUNBUFFERED: "1"
+          SEASONS_BACK: ${{ inputs.seasons_back }}
         run: |
           set -euo pipefail
-          fda understat-storico --seasons-back "${{ github.event.inputs.seasons_back }}" 2>&1 | tee understat.log
+          [[ "$SEASONS_BACK" =~ ^[0-9]+$ ]] || { echo "seasons_back non valido" >&2; exit 1; }
+          fda understat-storico --seasons-back "$SEASONS_BACK" 2>&1 | tee understat.log
 
       - name: Salva i dati (solo se cambiati)
+        env:
+          FDA_BRANCH: ${{ github.ref_name }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
@@ -55,5 +59,5 @@ jobs:
             echo "nessun cambiamento"
           else
             git commit -q -m "Storico Understat: stagioni precedenti [skip ci]"
-            git push -q origin "HEAD:${{ github.ref_name }}"
+            git push -q origin "HEAD:$FDA_BRANCH"
           fi

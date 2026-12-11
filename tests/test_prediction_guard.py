@@ -50,6 +50,14 @@ def test_missing_and_duplicate_and_unknown_kickoff():
     assert prediction_problems(fixtures, preds, [LG], NOW)["orario_gara_non_verificabile"] == 1
 
 
+def test_absent_league_is_not_confused_with_end_of_season():
+    fixtures, preds = data()
+    other = league("ENG1")
+    assert prediction_problems(fixtures, preds, [LG, other], NOW)["campionato_assente"] == 1
+    fixtures["status"] = "finished"
+    assert prediction_problems(fixtures, pd.DataFrame(), [LG, other], NOW)["campionato_assente"] == 1
+
+
 def test_no_future_match_is_valid_at_end_of_season():
     fixtures, _preds = data()
     fixtures["status"] = "finished"

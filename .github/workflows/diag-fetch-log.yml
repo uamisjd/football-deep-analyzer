@@ -40,14 +40,17 @@ jobs:
           ref: ${{ github.ref_name }}
 
       - id: rid
+        env:
+          INPUT_RUN_ID: ${{ inputs.run_id }}
         run: |
           # Da dispatch: input della UI. Da push (agente): `run_id` scritto in diag/trigger.txt,
           # perché gli input non esistono sugli eventi push e il default era l'unico valore usato.
-          rid="${{ github.event.inputs.run_id }}"
+          rid="$INPUT_RUN_ID"
           if [ -z "$rid" ]; then
             rid=$(grep -oE 'run_id=[0-9]+' diag/trigger.txt 2>/dev/null | head -1 | cut -d= -f2)
           fi
           [ -z "$rid" ] && rid="35037211442"
+          [[ "$rid" =~ ^[0-9]+$ ]] || { echo "run_id non valido" >&2; exit 1; }
           echo "run_id=$rid" >> "$GITHUB_OUTPUT"
           echo "run analizzato: $rid"
 
@@ -99,6 +102,7 @@ jobs:
           TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           RUN_ID: ${{ steps.rid.outputs.run_id }}
+          FDA_BRANCH: ${{ github.ref_name }}
         run: |
           set -u
           out=/tmp/diaglogs
@@ -120,7 +124,7 @@ jobs:
           {
             echo "run_id=$RUN_ID"
             echo "estratto_il=$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
-            echo "branch=${{ github.ref_name }}"
+            echo "branch=$FDA_BRANCH"
             echo "workflow_run_url=https://github.com/$REPO/actions/runs/$RUN_ID"
           } > "$out/run-tail-meta.txt"
           head -3 "$out/run-tail.txt"
