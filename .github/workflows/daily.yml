@@ -28,7 +28,7 @@ on:
         required: false
         default: ""
       skip_predict:
-        description: "Salta i modelli"
+        description: "Salta il calcolo dei modelli (il controllo delle previsioni resta obbligatorio)"
         type: boolean
         default: false
       prova_allerta:

@@ -37,6 +37,9 @@ def test_daily_passes_int_limits_to_collect(tmp_path, monkeypatch):
         from datetime import UTC, datetime
         return [CollectReport(league="ITA1", run_at=datetime.now(UTC), fixtures=1)]
 
+    import fda.prediction_guard as guard_mod
+
+    monkeypatch.setattr(guard_mod, "prediction_problems", lambda *a: {})
     monkeypatch.setattr(collect_mod, "collect_all", fake_collect_all)
     monkeypatch.setattr(store_mod, "Store", FakeStore)
     monkeypatch.setattr(site_build_mod, "SiteBuilder", FakeBuilder)
@@ -147,10 +150,67 @@ def test_daily_blocks_when_a_selected_league_is_missing_or_empty(tmp_path, monke
 def test_daily_allows_all_selected_leagues_with_fixtures(tmp_path, monkeypatch):
     from datetime import UTC, datetime
 
+    import fda.prediction_guard as guard_mod
+
     reports = [CollectReport(league=key, run_at=datetime.now(UTC), fixtures=1)
                for key in ("ITA1", "ENG1")]
+    monkeypatch.setattr(guard_mod, "prediction_problems", lambda *a: {})
     monkeypatch.setattr(collect_mod, "collect_all", lambda *a, **kw: reports)
     monkeypatch.setattr(store_mod, "Store", FakeStore)
     monkeypatch.setattr(site_build_mod, "SiteBuilder", FakeBuilder)
     monkeypatch.setattr(site_build_mod, "SITE_DIR", tmp_path)
     daily_cmd(league_keys=["ITA1", "ENG1"], skip_predict=True)
+
+
+@pytest.mark.parametrize("case,allowed", [("fresh", True), ("stale_other_league", False),
+                                          ("missing", False), ("bad_kickoff", False)])
+def test_skip_predict_still_guards_every_published_league(monkeypatch, case, allowed):
+    """Anche un dispatch solo per ITA1 non può pubblicare previsioni ENG1 vecchie."""
+    from datetime import UTC, datetime, timedelta
+
+    import fda.cli as cli_mod
+    from fda.config import league
+
+    now = datetime.now(UTC)
+    kickoff = now + timedelta(days=2)
+    fixtures = pd.DataFrame([
+        {"match_id": 1, "league_id": league("ITA1").fotmob_id, "status": "scheduled",
+         "utc_kickoff": kickoff, "home_name": "Roma", "away_name": "Napoli"},
+        {"match_id": 2, "league_id": league("ENG1").fotmob_id, "status": "scheduled",
+         "utc_kickoff": kickoff, "home_name": "Arsenal", "away_name": "Chelsea"},
+    ])
+    preds = pd.DataFrame([
+        {"match_id": 1, "league_key": "ITA1", "utc_kickoff": kickoff, "home": "Roma", "away": "Napoli",
+         "made_at": now - timedelta(hours=1), "p_home": .4, "p_draw": .3, "p_away": .3},
+        {"match_id": 2, "league_key": "ENG1", "utc_kickoff": kickoff, "home": "Arsenal", "away": "Chelsea",
+         "made_at": now - timedelta(hours=1), "p_home": .4, "p_draw": .3, "p_away": .3},
+    ])
+    if case == "stale_other_league":
+        preds.loc[1, "made_at"] = now - timedelta(days=2)
+    elif case == "missing":
+        preds = preds.iloc[:1]
+    elif case == "bad_kickoff":
+        preds.loc[1, "utc_kickoff"] = kickoff + timedelta(hours=1)
+    closed = []
+
+    class PredictionsStore:
+        def read(self, table):
+            return {"fixtures": fixtures, "predictions": preds}[table]
+        def close(self):
+            closed.append(True)
+
+    built, calculated = [], []
+    monkeypatch.setattr(store_mod, "Store", PredictionsStore)
+    monkeypatch.setattr(cli_mod, "collect_cmd", lambda **kwargs: None)
+    monkeypatch.setattr(cli_mod, "predict_cmd", lambda **kwargs: calculated.append(True))
+    monkeypatch.setattr(cli_mod, "build_cmd", lambda: built.append(True))
+    if allowed:
+        daily_cmd(league_keys=["ITA1"], skip_predict=True)
+        assert built == [True]
+    else:
+        with pytest.raises(typer.Exit) as exc:
+            daily_cmd(league_keys=["ITA1"], skip_predict=True)
+        assert exc.value.exit_code == 1
+        assert not built
+    assert not calculated
+    assert closed == [True]

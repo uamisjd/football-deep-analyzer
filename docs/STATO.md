@@ -1,3 +1,9 @@
+## Automazione: controllo previsioni anche se il calcolo è saltato
+
+`daily --skip-predict` ora mantiene il controllo obbligatorio sulle previsioni di tutte le leghe che la build pubblicherebbe. La cache HTTP non considera freschi i file datati nel futuro. Questo chiude un bypass, non risolve il blocco FotMob né attiva nuove fonti: dati storici e sito pubblico restano invariati. [Dettagli e limiti](138_guardia_automazione.md).
+
+---
+
 ## Scadenza delle letture sperimentali
 
 Calendario e scheda misurano la validità dall'inizio della lettura, non dall'ultima risposta. Una lettura troppo lunga viene fermata; la scheda in background è ricontrollata quando torna visibile. Test sintetici e limiti in [docs/137](137_scadenza_letture_sperimentali.md). Nessuna fonte interrogata, previsione pubblicata, archivio cambiato o deploy effettuato.
@@ -72,7 +78,7 @@ Creata un'anteprima autonoma del calendario `preview/calendario`, che legge Spor
 
 ## 2026-12-06 — Arresto fonte e gate previsioni (branch)
 
-FotMob si sospende per il run corrente dopo 401/403/429: niente altre richieste o cache FotMob, raccolta e pubblicazione bloccate anche se il calendario era già in cache. Il daily normale controlla presenza, età (24 ore), identità, orario e probabilità delle previsioni per le gare programmate nei prossimi 30 giorni; non certifica completezza/freschezza del calendario o qualità dello storico. Il bypass `--skip-predict` è esplicito. Sui dati locali il gate rileva 221 previsioni non fresche. Suite locale **1.156 test passati**, Ruff e `pip check` puliti. Nessuna fonte nuova, merge o deploy; FotMob e sito non sono ripristinati. Limiti e dettagli in [docs/125](125_protezione_run_e_previsioni_2026-12-06.md).
+FotMob si sospende per il run corrente dopo 401/403/429: niente altre richieste o cache FotMob, raccolta e pubblicazione bloccate anche se il calendario era già in cache. Il daily normale controlla presenza, età (24 ore), identità, orario e probabilità delle previsioni per le gare programmate nei prossimi 30 giorni; non certifica completezza/freschezza del calendario o qualità dello storico. Il precedente bypass `--skip-predict` è stato successivamente rimosso: vedi [docs/138](138_guardia_automazione.md). Sui dati locali il gate rileva 221 previsioni non fresche. Suite locale **1.156 test passati**, Ruff e `pip check` puliti. Nessuna fonte nuova, merge o deploy; FotMob e sito non sono ripristinati. Limiti e dettagli in [docs/125](125_protezione_run_e_previsioni_2026-12-06.md).
 
 ---
 

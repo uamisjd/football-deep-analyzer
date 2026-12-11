@@ -663,17 +663,37 @@ def build_cmd() -> None:
     store.close()
 
 
+def _guard_daily_predictions() -> None:
+    """Non pubblicare 1X2 assenti o vecchi, anche se il calcolo è saltato."""
+    from datetime import datetime
+
+    from .prediction_guard import prediction_problems
+    from .store import Store
+
+    store = Store()
+    try:
+        # La build pubblica tutte le leghe anche se il run è limitato a poche.
+        problems = prediction_problems(store.read("fixtures"), store.read("predictions"),
+                                       leagues(), datetime.now(UTC))
+    finally:
+        store.close()
+    if problems:
+        console.print(f"[red]Previsioni non pubblicabili: {problems}[/red]")
+        raise typer.Exit(code=1)
+
+
 @app.command("daily")
 def daily_cmd(
     league_keys: list[str] = typer.Argument(None, help="Es. ITA1 ENG1 (vuoto = tutti)"),
-    skip_predict: bool = typer.Option(False, help="Salta i modelli (solo raccolta + sito)"),
+    skip_predict: bool = typer.Option(False, help="Salta il calcolo dei modelli; il gate previsioni resta attivo"),
 ) -> None:
     """Run giornaliero completo. È ciò che esegue GitHub Actions.
 
     ``collect`` → ``calibrate`` → ``predict`` → gate previsioni → ``backtest`` →
     ``mercati-monitor`` → ``simulate`` → ``build``. Gli altri passi analitici possono
     degradare; una previsione futura non verificabile blocca la pubblicazione automatica.
-    Con ``--skip-predict`` restano ``collect`` e ``build``, senza il gate previsioni.
+    Con ``--skip-predict`` si salta il calcolo, non il gate delle previsioni
+    già salvate: quelle assenti, scadute o incoerenti bloccano comunque la build.
     """
     # DETAIL_WINDOW_DAYS: i dettagli (incluse le coordinate stadio) sono raccolti per l'intera
     # finestra "prossime", così il meteo previsionale Open-Meteo può colmare il vuoto FotMob.
@@ -693,21 +713,7 @@ def daily_cmd(
             console.print(f"[red]predict fallito: {exc}[/red]")
             raise typer.Exit(code=1) from exc
         # predict isola gli errori per lega: controlla ciò che è stato davvero salvato.
-        from datetime import datetime
-
-        from .prediction_guard import prediction_problems
-        from .store import Store
-
-        store = Store()
-        try:
-            # La build pubblica tutte le leghe anche se il run è limitato a poche.
-            problems = prediction_problems(store.read("fixtures"), store.read("predictions"),
-                                           leagues(), datetime.now(UTC))
-        finally:
-            store.close()
-        if problems:
-            console.print(f"[red]Previsioni non pubblicabili: {problems}[/red]")
-            raise typer.Exit(code=1)
+        _guard_daily_predictions()
         try:  # backtest fuori campione: campione ampio per leggere la calibrazione senza rumore
             backtest_cmd(league_keys=league_keys, seasons_back=3, step_days=14, min_train=200)
         except Exception as exc:
@@ -725,6 +731,10 @@ def daily_cmd(
             store.close()
         except Exception as exc:
             console.print(f"[red]simulate fallito: {exc}[/red]")
+    else:
+        # Il comando può essere invocato anche dal workflow_dispatch; la build
+        # include comunque previsioni preesistenti, quindi non può saltare il gate.
+        _guard_daily_predictions()
     build_cmd()
 
 

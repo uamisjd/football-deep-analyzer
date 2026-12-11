@@ -78,7 +78,9 @@ class HttpClient:
         if ttl_h is None or not path.exists():
             return None
         age_h = (time.time() - path.stat().st_mtime) / 3600.0
-        if age_h > ttl_h:
+        # Un file datato nel futuro non prova freschezza: può derivare da
+        # orologio errato o da cache ripristinata da un altro ambiente.
+        if age_h < 0 or age_h > ttl_h:
             return None
         return path.read_bytes()
 

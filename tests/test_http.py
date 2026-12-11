@@ -88,3 +88,30 @@ def test_zero_budget_and_permanent_4xx(tmp_path, monkeypatch):
     with pytest.raises(SourceError, match="404"):
         client.get_bytes("https://example.invalid")
     assert client.stats.requests == 1
+
+
+def test_future_dated_cache_is_not_used(tmp_path: Path, monkeypatch):
+    import os
+
+    client = HttpClient(name="future", rate_limit_s=0, cache_dir=tmp_path)
+    url = "https://example.invalid/a"
+    path = client._cache_path(url, None)
+    path.write_bytes(b"from the future")
+    future = time.time() + 3600
+    os.utime(path, (future, future))
+    calls = []
+
+    class FakeResp:
+        status_code = 200
+        content = b"new response"
+
+    def fake_get(*args, **kwargs):
+        calls.append(True)
+        return FakeResp()
+
+    monkeypatch.setattr(client._session, "get", fake_get)
+    assert client.get_bytes(url, ttl_h=2) == b"new response"
+    assert calls == [True]
+    assert client.stats.cache_hits == 0
+    assert client.get_bytes(url, ttl_h=2) == b"new response"
+    assert calls == [True]

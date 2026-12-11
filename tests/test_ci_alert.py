@@ -132,7 +132,9 @@ def test_format_bodies() -> None:
     assert "⚠️ Nuovo fallimento nel run [#10]" in comment_body
 
     rec_body = ci_alert.format_recovery_comment_body(ctx)
-    assert "✅ Ripristinato" in rec_body
+    assert "✅ Workflow e deploy completati" in rec_body
+    assert "possono degradare" in rec_body
+    assert "non certifica completezza o accuratezza" in rec_body
     assert "[#10]" in rec_body
 
 

@@ -180,13 +180,11 @@ def format_failure_comment_body(ctx: dict[str, str], diag: str) -> str:
 
 def format_recovery_comment_body(ctx: dict[str, str]) -> str:
     """Formatta il corpo markdown del commento di ripristino per chiudere la issue."""
-    return f"""### ✅ Ripristinato
+    return f"""### ✅ Workflow e deploy completati
 
-Il run giornaliero [#{ctx['run_number']}]({ctx['run_url']}) (commit [{ctx['short_sha']}]({ctx['commit_url']})) è terminato con **successo** su tutti i controlli:
-- Raccolta dati, modelli e simulazioni completati
-- Verifica sito (`verify_site`), parità schede e resa 375 px superate
-- Salvataggio dei dati completato (o nessuna modifica da salvare)
-- Deploy su GitHub Pages riuscito
+Il run giornaliero [#{ctx['run_number']}]({ctx['run_url']}) (commit [{ctx['short_sha']}]({ctx['commit_url']})) e il deploy Pages sono terminati con **successo**. I gate obbligatori del workflow sono passati, inclusi verifica sito, parità schede e resa 375 px.
+
+Alcuni passaggi analitici possono degradare senza fermare il run: consultare i log. Il successo non certifica completezza o accuratezza dei dati e delle previsioni.
 
 *Issue chiusa automaticamente.*
 """
