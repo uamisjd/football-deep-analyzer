@@ -1,3 +1,9 @@
+## Indagine sul 401 FotMob
+
+Il confronto fra l'ultimo run riuscito e il primo fallito mostra solo una modifica a un Parquet, non al codice. Un progetto terzo ha segnalato nello stesso periodo un nuovo controllo delle richieste sugli stessi endpoint e `x-mas-rejected: missing`: causa plausibile del nostro 401, ma non provata dai nostri log, che non conservano gli header. Aggiunta diagnostica limitata a quel solo marcatore, senza nuove richieste o aggiramenti; non ripristina FotMob né il sito. [Evidenze e limiti](141_indagine_401_fotmob.md).
+
+---
+
 ## Trasparenza degli aggiornamenti (branch)
 
 La data in testata è ora indicata come generazione della pagina, non come freschezza dei dati; la scheda mostra subito quando è stata salvata la stima. Metodologia, metadati e Stato fonti distinguono pianificazione, riuscita e fotografia pubblicata, che non può mostrare i guasti avvenuti dopo il deploy. L'avviso del calendario non nasconde più, anche senza JavaScript, un controllo datato nel futuro. Nessun nuovo accesso alle fonti, modifica dello storico o deploy: FotMob e le previsioni correnti restano da ripristinare. Dettagli in [docs/140](140_trasparenza_aggiornamenti.md).

@@ -140,6 +140,13 @@ class HttpClient:
                     self._blocked_status = resp.status_code
                     self.stats.errors += 1
                     self.stats.last_error = f"HTTP {resp.status_code} {url}"
+                    # Non registrare header arbitrari o risposte della fonte: solo il
+                    # segnale documentato, se presente esattamente, aiuta a distinguere
+                    # questo rifiuto da altri 401 senza ritentare o aggirare il blocco.
+                    response_headers = getattr(resp, "headers", {})
+                    if (self.name == "fotmob" and resp.status_code == 401
+                            and response_headers.get("x-mas-rejected") == "missing"):
+                        self.stats.last_error += " (x-mas-rejected: missing)"
                     raise SourceError(self.stats.last_error)
                 if resp.status_code == 429 or resp.status_code >= 500:
                     raise requests.HTTPError(f"HTTP {resp.status_code}", response=resp)
