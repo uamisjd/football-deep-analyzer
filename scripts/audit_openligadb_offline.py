@@ -73,12 +73,21 @@ def _final_score(results: Any) -> tuple[int, int]:
     return home, away
 
 
-def inspect(payload: object, shortcut: str, season: int, asof: datetime) -> list[Observation]:
-    """Rifiuta righe dubbie e duplicati; non deduce mai gare future da false."""
+def inspect(payload: object, shortcut: str, season: int, asof: datetime,
+            *, cutoff: datetime | None = None) -> list[Observation]:
+    """asof è l'istante di lettura dichiarato, non una fotografia storica.
+
+    Con cutoff opzionale, rifiuta dati dichiarati osservati dopo la scadenza.
+    Né l'istante fornito dal chiamante né la cronologia della fonte sono certificati.
+    """
     if (not isinstance(payload, list) or not payload or len(payload) > 1000 or
             not isinstance(shortcut, str) or not shortcut.strip() or type(season) is not int):
         raise ValueError("busta_non_valida")
     now = _timestamp(asof.isoformat()) if isinstance(asof, datetime) else _timestamp(asof)
+    if cutoff is not None:
+        limit = _timestamp(cutoff.isoformat()) if isinstance(cutoff, datetime) else _timestamp(cutoff)
+        if now > limit:
+            raise ValueError("osservazione_successiva_al_cutoff")
     result = []
     ids: set[int] = set()
     pairs: set[tuple[int, int]] = set()
@@ -107,6 +116,23 @@ def inspect(payload: object, shortcut: str, season: int, asof: datetime) -> list
         ids.add(ident)
         pairs.add((home_id, away_id))
         kickoff = _timestamp(row.get("matchDateTimeUTC"))
+        # Il timestamp dell'ultimo aggiornamento può essere privo di fuso. Non
+        # lo usiamo come prova di freschezza: solo un'incompatibilità certa,
+        # anche considerando fino a 14 ore di offset, blocca il campione.
+        last_update = row.get("lastUpdateDateTime")
+        if last_update is not None:
+            if not isinstance(last_update, str):
+                raise ValueError("aggiornamento_non_valido")
+            try:
+                updated = datetime.fromisoformat(last_update)
+                if updated.utcoffset() is None:
+                    earliest = updated.replace(tzinfo=UTC) - timedelta(hours=14)
+                else:
+                    earliest = updated.astimezone(UTC)
+            except (ValueError, OverflowError) as exc:
+                raise ValueError("aggiornamento_non_valido") from exc
+            if earliest > now:
+                raise ValueError("aggiornamento_successivo_all_osservazione")
         finished = row.get("matchIsFinished")
         if type(finished) is not bool:
             raise ValueError("stato_non_valido")
@@ -208,11 +234,15 @@ def main() -> int:
     parser.add_argument("json_file", type=Path)
     parser.add_argument("--lega", required=True, help="sigla OpenLigaDB, ad esempio bl1")
     parser.add_argument("--stagione", type=int, required=True)
-    parser.add_argument("--al", required=True, help="istante di osservazione ISO 8601 con fuso")
+    parser.add_argument("--al", required=True, help="istante reale della lettura, ISO 8601 con fuso; non retrodatare")
+    parser.add_argument("--prima-di", help="cutoff opzionale, ISO 8601 con fuso")
     args = parser.parse_args()
     try:
+        if args.json_file.stat().st_size > 10_000_000:
+            raise ValueError("file_troppo_grande")
         payload = json.loads(args.json_file.read_text(encoding="utf-8"))
-        rows = inspect(payload, args.lega, args.stagione, _timestamp(args.al))
+        cutoff = _timestamp(args.prima_di) if args.prima_di is not None else None
+        rows = inspect(payload, args.lega, args.stagione, _timestamp(args.al), cutoff=cutoff)
     except (OSError, ValueError, TypeError, AttributeError):
         print(json.dumps({"stato": "bloccato", "nota": "input non verificabile; nessun dato importato"}))
         return 1

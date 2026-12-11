@@ -125,3 +125,46 @@ def test_compare_rejects_ambiguous_or_unusable_mapping_and_reference():
         compare(rows, [Reference("A", "B", None, (True, 2))], {1: "A", 2: "B"})
     with pytest.raises(ValueError, match="osservazione_non_valida"):
         compare(rows + rows, [ref], {1: "A", 2: "B"})
+
+
+def test_observation_must_precede_cutoff_and_never_be_backdated_past_source_update():
+    from datetime import timedelta
+
+    row = match()
+    assert inspect([row], "bl1", 2026, NOW, cutoff=NOW)
+    with pytest.raises(ValueError, match="cutoff"):
+        inspect([row], "bl1", 2026, NOW, cutoff=NOW - timedelta(seconds=1))
+    # Esempio: ultimo aggiornamento quattro giorni dopo; nemmeno il fuso
+    # estremo ammesso può renderlo antecedente alla lettura dichiarata.
+    row["lastUpdateDateTime"] = "2026-12-09T19:04:41.207"
+    with pytest.raises(ValueError, match="successivo"):
+        inspect([row], "bl1", 2026, NOW)
+    row["lastUpdateDateTime"] = "2026-12-05T20:15:00+00:00"
+    with pytest.raises(ValueError, match="successivo"):
+        inspect([row], "bl1", 2026, NOW)
+    row["lastUpdateDateTime"] = "2026-12-05T21:00:00"
+    # Un orario naïve può rappresentare un fuso diverso: non certifica nulla.
+    assert inspect([row], "bl1", 2026, NOW)
+    row["lastUpdateDateTime"] = "non una data"
+    with pytest.raises(ValueError, match="aggiornamento_non_valido"):
+        inspect([row], "bl1", 2026, NOW)
+
+
+def test_cli_rejects_late_snapshot_for_earlier_cutoff(tmp_path, capsys, monkeypatch):
+    import json
+    import sys
+
+    path = tmp_path / "input.json"
+    path.write_text(json.dumps([match()]))
+    monkeypatch.setattr(sys, "argv", ["audit", str(path), "--lega", "bl1", "--stagione", "2026",
+                                    "--al", "2026-12-06T20:00:00Z", "--prima-di", "2026-12-05T20:00:00Z"])
+    assert main() == 1
+    assert '"stato": "bloccato"' in capsys.readouterr().out
+
+
+def test_utc_field_is_used_not_naive_local_field_or_timezone_label():
+    row = match()
+    # I due campi possono differire; senza prova il campo locale non è usato.
+    row.update(matchDateTime="2026-12-05T15:30:00", timeZoneID="GMT Standard Time")
+    [result] = inspect([row], "bl1", 2026, NOW)
+    assert result.kickoff == datetime(2026, 12, 5, 14, 30, tzinfo=UTC)

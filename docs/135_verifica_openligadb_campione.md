@@ -6,6 +6,8 @@ Trovare un sostituto sostenibile senza account e senza costi, partendo da un con
 
 ## Campione Bundesliga
 
+**Precisazione successiva:** questo confronto è retrospettivo; il tempo passato allo script per la prova non è una data di acquisizione verificata. Non prova quali dati fossero disponibili in passato. Vedi [docs/136](136_openligadb_premier_e_cronologia.md).
+
 Dalla risposta [OpenLigaDB, giornata 12](https://api.openligadb.de/getmatchdata/bl1/2026/12), quattro finali sono stati trascritti manualmente in memoria e confrontati con il [resoconto DPA pubblicato da Süddeutsche Zeitung](https://www.sueddeutsche.de/sport/fussball-bundesliga-bayern-verfolger-patzen-leipzig-verliert-freiburg-remis-dpa.urn-newsml-dpa-com-20090101-261205-930-102048). Per Freiburg–Hoffenheim e Bayern–Paderborn abbiamo anche consultato rispettivamente [Bundesliga](https://www.bundesliga.com/en/bundesliga/news/sport-club-freiburg-hoffenheim-match-report-highlights-matchday-12-40297) e [FC Bayern](https://fcbayern.com/en/news/matchreports/2026/12/match-report-bundesliga-fc-bayern-v-sc-paderborn-041226).
 
 | Gara | Finale OpenLigaDB e riferimento |

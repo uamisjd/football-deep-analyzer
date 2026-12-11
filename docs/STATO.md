@@ -1,3 +1,9 @@
+## OpenLigaDB: Premier e sicurezza temporale
+
+Due risultati Premier coincidono retrospettivamente con Reuters e Sky; un esempio mostra che l'orario locale e la relativa etichetta di fuso possono essere incoerenti, mentre il campo UTC coincide con Sky. La data della sessione e l'orologio di sistema divergono e una risposta contiene aggiornamenti successivi al 5 dicembre: non è prova di disponibilità al 5. L'audit offline ora rifiuta osservazioni dichiarate dopo un cutoff e date fonte certamente successive alla lettura dichiarata. Non è una certificazione della data di acquisizione. Nessuna integrazione o previsione pubblicata; dettagli e precisazione del campione precedente in [docs/136](136_openligadb_premier_e_cronologia.md).
+
+---
+
 ## Confronto indipendente OpenLigaDB: campione Bundesliga
 
 Quattro finali OpenLigaDB concordano con un riscontro DPA, con mappatura manuale delle squadre; le rispettive righe dell'archivio sono ancora in programma. Un ulteriore confronto di coppie con la pagina ufficiale Bundesliga riguarda una giornata, senza verifica indipendente dei nove orari. Aggiunto un audit offline che rifiuta ambiguità, non associa per nomi approssimativi, e non interpreta `matchIsFinished=false` come gara futura certa. Non è un'integrazione né prova di copertura delle sette leghe; nessuna modifica agli archivi, al modello o al sito pubblico. Diritti, metodo e campione in [docs/135](135_verifica_openligadb_campione.md). Il run CI `48838741009` precedente è passato in tutti i job, incluso il browser.
