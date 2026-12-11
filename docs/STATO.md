@@ -1,3 +1,9 @@
+## Ricerca concreta per sbloccare le fonti
+
+SportScore resta il percorso più vicino: v1 è nella specifica pubblica, ma le condizioni d'uso restano da chiarire e un nome ambiguo può indicare un'altra squadra. Aggiunto audit mirato offline con ID e slug espliciti, senza raccolta o collegamento al modello. Football Charts limita il sito pubblico sul piano gratuito; LiveScore MCP vieta la raccolta automatizzata nel README. [Confronto e limiti](139_ricerca_sblocco_fonti.md). Nessun provider attivato in produzione.
+
+---
+
 ## Automazione: controllo previsioni anche se il calcolo è saltato
 
 `daily --skip-predict` ora mantiene il controllo obbligatorio sulle previsioni di tutte le leghe che la build pubblicherebbe. La cache HTTP non considera freschi i file datati nel futuro. Questo chiude un bypass, non risolve il blocco FotMob né attiva nuove fonti: dati storici e sito pubblico restano invariati. [Dettagli e limiti](138_guardia_automazione.md).
