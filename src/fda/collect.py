@@ -200,6 +200,12 @@ def collect_league(
 
     # 1) calendario -------------------------------------------------------------------------
     fixtures = _safe("fotmob", lambda: fm.parse_fixtures(lg.fotmob_id, fm.fixtures_raw(lg.fotmob_id)), report)
+    if getattr(fm.http, "blocked_status", None) is not None:
+        # Un rifiuto del calendario impedisce già il daily: fermarsi subito evita
+        # richieste inutili alle altre fonti e scritture parziali. collect_all
+        # segnala il blocco e il gate continua a negare la pubblicazione.
+        report.requests = {"fotmob": fm.http.mark() - req0["fotmob"]}
+        return report
     if fixtures:
         report.fixtures = store.upsert("fixtures", [asdict(f) for f in fixtures])
 
