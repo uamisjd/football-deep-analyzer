@@ -43,6 +43,7 @@
   {% elif p %}<p class="small mut" style="margin:0">Probabilità del modello disponibili nella scheda qui sotto.</p>{% endif %}
 </div>
 {% if c.status == 'unverified' %}<div class="card" role="status" style="margin:12px 0;border-color:rgba(230,179,74,.45);background:rgba(230,179,74,.08)"><b style="color:var(--amber)">Stato non verificato</b><p class="small mut" style="margin:6px 0 0">L’orario previsto è passato, ma i dati raccolti non confermano se la partita sia iniziata o terminata. Nessun punteggio live viene mostrato. La previsione qui sotto è una stima pre-partita salvata, non un aggiornamento in tempo reale.</p></div>{% endif %}
+{% if c.status != 'finished' %}{% from '_ricerca_web.html' import ricerca_web %}{{ ricerca_web(c.home_name, c.away_name, league_name) }}{% endif %}
 {% if c.status == 'finished' and c.home_xg_match is not none %}<p class="mut small match-result-note">xG {{ c.home_xg_match|dec }} - {{ c.away_xg_match|dec }}{% if c.home_xgot_match is not none %} · xGOT {{ c.home_xgot_match|dec }} - {{ c.away_xgot_match|dec }}{% endif %}{% if c.stadium.attendance %} · spettatori {{ c.stadium.attendance|it_num }}{% endif %}</p>{% endif %}
 {#- P1.3 (`docs/28` §2): l'indice dice i titoli veri delle sezioni che questa pagina ha davvero,
     con le stesse guardie con cui le sezioni si stampano. Prima prometteva quattro voci: «Dati e

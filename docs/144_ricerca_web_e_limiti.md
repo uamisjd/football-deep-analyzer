@@ -1,0 +1,11 @@
+# Ricerche web per le schede partita
+
+Le schede non finali contengono tre collegamenti manuali a Google, costruiti con i nomi archiviati delle squadre e della lega: notizie, probabili formazioni/assenze e calendario/rinvii. Le prime due ricerche richiedono risultati dell'ultima settimana; quella sul calendario non limita la data, perché un programma ufficiale potrebbe essere precedente. Il motore di ricerca decide quali risultati mostrare e le date possono essere errate: controllare fonte, partita e data, preferibilmente sui canali ufficiali. L'avvio della ricerca è esplicito, con un clic; nessun risultato viene raccolto, validato, salvato o usato nel modello. Un accoppiamento archiviato può essere errato o superato. Le schede finali non hanno questa sezione.
+
+Non è una raccolta automatica delle notizie e non risolve l'aggiornamento di calendario, risultati, statistiche o probabilità; il sito pubblico non riceve questa modifica finché non passa il percorso di pubblicazione. Nessuna modifica allo storico e nessun deploy è effettuato da questo intervento.
+
+## Fonte alternativa: cosa manca
+
+OpenLigaDB è gratuita e senza account, ma secondo le sue [condizioni](https://www.openligadb.de/en/terms-of-use) la qualità non è garantita e i dati non dovrebbero essere usati per scopi in cui un errore potrebbe causare danni: questo limite pesa in particolare se il sito viene consultato per scommettere. Inoltre chiede richieste centrali e ridotte, `getlastchangedate` per giornata prima del download, cache, jitter, backoff e uno User-Agent identificabile con contatto. Le [condizioni di licenza](https://www.openligadb.de/en/license) richiedono attribuzione e prevedono obblighi per database derivati distribuiti; i loghi esterni non sono coperti. Non va collegata automaticamente alle previsioni senza risolvere questi punti, verificare campioni indipendenti e valutare affidabilità, usi e licenza.
+
+La sperimentazione `docs/143_prova_openligadb_bundesliga.md` non certifica copertura o accuratezza e resta isolata: non pubblica dati e non modifica lo storico. Per estendere il sistema a Serie A e altre leghe occorrono fonti appropriate e verificabili anche per quelle competizioni; la ricerca manuale non sostituisce una fonte automatica autorizzata.

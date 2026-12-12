@@ -1,0 +1,13 @@
+{% macro ricerca_web(home, away, league) -%}
+{% set match = home ~ ' ' ~ away ~ ' ' ~ league %}
+<section class="card" id="ricerca-web" aria-labelledby="ricerca-web-title">
+  <h2 id="ricerca-web-title">Aggiornamenti sul web</h2>
+  <p class="small mut">Apri una ricerca aggiornata per questa partita: controlla la data e la fonte degli articoli. I risultati non sono verificati da CalcioMetro e non aggiornano automaticamente dati o previsioni.</p>
+  <div role="group" aria-label="Ricerche per la partita" style="display:flex;flex-wrap:wrap;gap:12px">
+    <a href="https://www.google.com/search?q={{ (match ~ ' ultime notizie')|urlencode }}&amp;tbs=qdr:w" rel="noreferrer">Notizie recenti ↗</a>
+    <a href="https://www.google.com/search?q={{ (match ~ ' probabili formazioni infortuni')|urlencode }}&amp;tbs=qdr:w" rel="noreferrer">Formazioni e assenze ↗</a>
+    <a href="https://www.google.com/search?q={{ (match ~ ' calendario orario rinvio')|urlencode }}" rel="noreferrer">Orario e rinvii ↗</a>
+  </div>
+  <p class="small mut" style="margin-bottom:0">Il calendario archiviato può essere cambiato: verifica data, orario e stato della gara prima di usare la scheda. La ricerca è gestita da Google e parte solo quando apri un collegamento.</p>
+</section>
+{%- endmacro %}
