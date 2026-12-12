@@ -1,0 +1,41 @@
+# Prova di sola lettura: non modifica archivi né pubblica il sito.
+# Una richiesta per push che modifica questa prova; niente cron o retry.
+name: Prova OpenLigaDB Bundesliga
+on:
+  push:
+    branches: ["arena/8babefcf-football-deep-analyzer"]
+    paths:
+      - scripts/prova_openligadb_modello.py
+      - .github/workflows/prova-openligadb.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: openligadb-shadow
+  cancel-in-progress: false
+jobs:
+  prova:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            pyproject.toml
+            requirements-ci.txt
+      - run: pip install -q -c requirements-ci.txt -e ".[dev]"
+      - name: Prova in memoria con una sola richiesta
+        run: |
+          set +e
+          python -m scripts.prova_openligadb_modello > report.txt
+          status=$?
+          set -e
+          cat report.txt
+          echo '## Prova OpenLigaDB — nessun deploy o scrittura dello storico' >> "$GITHUB_STEP_SUMMARY"
+          echo '```json' >> "$GITHUB_STEP_SUMMARY"
+          cat report.txt >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
